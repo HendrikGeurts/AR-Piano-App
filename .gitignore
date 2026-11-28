@@ -1,0 +1,39 @@
+# Unity generated
+PianoMR/[Ll]ibrary/
+PianoMR/[Tt]emp/
+PianoMR/[Oo]bj/
+PianoMR/[Bb]uild/
+PianoMR/[Bb]uilds/
+PianoMR/[Ll]ogs/
+PianoMR/[Uu]ser[Ss]ettings/
+PianoMR/[Mm]emoryCaptures/
+PianoMR/[Rr]ecordings/
+PianoMR/Assets/Plugins/Editor/JetBrains*
+
+# IDE files Unity regenerates
+PianoMR/.vs/
+PianoMR/.vscode/
+PianoMR/.idea/
+PianoMR/*.csproj
+PianoMR/*.sln
+PianoMR/*.slnx
+PianoMR/*.user
+PianoMR/*.pidb
+PianoMR/*.booproj
+PianoMR/*.svd
+PianoMR/*.pdb
+PianoMR/*.mdb
+PianoMR/*.opendb
+PianoMR/*.VC.db
+
+# Builds and crash reports
+*.apk
+*.aab
+*.unitypackage
+sysinfo.txt
+crashlytics-build.properties
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

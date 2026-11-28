@@ -1,0 +1,30 @@
+# Piano MR — notes for Claude
+
+A Quest 3 mixed reality app: the user plays their real 88-key digital piano (USB MIDI into the
+Quest). Passthrough shows only the real keys and hands, everything else is a virtual environment
+themed per song, and each pressed key emits a rising bar (a reversed falling-notes effect). The
+footage is recorded with the Quest's built-in recording for the user's YouTube channel. Every new
+video = a new environment scene + SongTheme. README.md has the architecture and the user's workflow.
+
+## Layout
+- `PianoMR/` is the Unity project: Unity **6000.2.8f1** installed at `D:/Program Files/Unity/Hub/Editor/6000.2.8f1`
+  (the only install with the Android module). URP, OpenXR 1.19, Meta XR Core SDK 209 (scoped registry
+  npm.developer.oculus.com), XR Hands, new Input System only.
+- Our code: `PianoMR/Assets/PianoMR/` (namespace `PianoMR`), Android MIDI plugin `PianoMR/Assets/Plugins/Android/MidiBridge.java`.
+- `PianoMR/Assets/PianoMR/Editor/PianoMRSetup.cs` regenerates Core.unity, Env_Template.unity, materials and
+  Theme_Default; it overwrites those two scenes, so don't rerun it once the user has edited them.
+
+## Conventions
+- Keyboard local space: origin = front-left corner of the lowest key's top surface, +X along the keys,
+  +Y up, +Z towards the fallboard. Meters. All key geometry goes through `KeyboardLayout` / `PianoKeyboard`.
+- Environments never move at runtime; `ThemeLoader.Align` moves the camera rig root instead.
+- MIDI messages are packed `status << 16 | data1 << 8 | data2` on every backend.
+- Keep code free of OVR types where possible (only the editor setup script uses them), so the SDK can be upgraded.
+
+## Checking changes
+Compile headless (the user must close the Unity editor first, or the project is locked):
+```
+"/d/Program Files/Unity/Hub/Editor/6000.2.8f1/Editor/Unity.exe" -batchmode -quit -projectPath "C:/Users/Hendrik/Desktop/AR piano app/PianoMR" -logFile <scratchpad>/compile.log
+```
+then grep the log for `error CS`. On-device behaviour (MIDI over USB, hand tracking, passthrough
+alpha) can only be checked by the user in the headset, so say so rather than claiming it works.
