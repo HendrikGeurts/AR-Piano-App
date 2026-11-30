@@ -79,7 +79,11 @@ namespace PianoMR
             while (Queue.TryDequeue(out _)) { }
         }
 
-        public bool TryRead(out int packed) => Queue.TryDequeue(out packed);
+        public bool TryRead(out int packed, out double time)
+        {
+            time = UnityEngine.Time.realtimeSinceStartupAsDouble; // frame time is close enough for testing
+            return Queue.TryDequeue(out packed);
+        }
 
         [AOT.MonoPInvokeCallback(typeof(MidiInProc))]
         static void OnMidi(IntPtr handle, int msg, IntPtr instance, IntPtr param1, IntPtr param2)

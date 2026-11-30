@@ -9,8 +9,9 @@ namespace PianoMR
     /// the virtual environment stays where it was built, and the camera rig (tracking space) is
     /// moved so the calibrated real piano lands exactly on the environment's PianoMount.
     ///
-    /// To switch songs, assign a different SongTheme here. In the editor you can also open the
-    /// environment scene additively yourself; it is used as is.
+    /// Scene Selection sets <see cref="Requested"/> before it loads Core; otherwise the theme
+    /// assigned here is used (handy when pressing Play on Core in the editor). You can also open
+    /// the environment scene additively yourself; it is used as is.
     /// </summary>
     public class ThemeLoader : MonoBehaviour
     {
@@ -23,7 +24,33 @@ namespace PianoMR
 
         EnvironmentRoot _environment;
 
+        /// <summary>The scene picked in Scene Selection. Wins over the theme assigned in the inspector.</summary>
+        public static SongTheme Requested { get; set; }
+
+        // Editor play sessions without a domain reload would otherwise keep the last pick.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetRequested() => Requested = null;
+
         public SongTheme Theme => theme;
+
+        void Awake()
+        {
+            if (Requested != null) theme = Requested;
+            // Hold B / Y (or press Escape in the editor) to leave the song scene.
+            if (GetComponent<BackToMenuShortcut>() == null) gameObject.AddComponent<BackToMenuShortcut>();
+            // Your real hands show through the virtual world while hand tracking is on.
+            if (FindAnyObjectByType<HandPassthrough>() == null) new GameObject("Hand Passthrough").AddComponent<HandPassthrough>();
+            // Colour-grade the passthrough (real keys and hands) to fit the environment.
+            if (FindAnyObjectByType<PassthroughGrade>() == null) gameObject.AddComponent<PassthroughGrade>();
+            // The in-song menu (trigger to open): colour grading and MIDI takes. Not in scenes that
+            // have their own menu panel (the Passthrough scene).
+            if (FindAnyObjectByType<MenuController>() == null)
+            {
+                var playMenu = Resources.Load<GameObject>("PlayMenu");
+                if (playMenu != null) Instantiate(playMenu).name = "Play Menu";
+                else Debug.LogWarning("[ThemeLoader] Resources/PlayMenu not found. Run PianoMR > Build Play Menu.");
+            }
+        }
 
         IEnumerator Start()
         {
@@ -55,6 +82,7 @@ namespace PianoMR
                 }
                 // The environment's skybox, fog and ambient light come from the active scene.
                 SceneManager.SetActiveScene(scene);
+                UseEnvironmentSky();
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     _environment = root.GetComponentInChildren<EnvironmentRoot>();
@@ -71,6 +99,29 @@ namespace PianoMR
         void OnDestroy()
         {
             if (calibration != null) calibration.Calibrated -= Align;
+        }
+
+        /// <summary>
+        /// Makes the headset camera draw the environment's sky, so passthrough shows only through
+        /// the holes for the keys and hands. Meta's Project Setup Tool switches passthrough cameras
+        /// to a transparent background, which would show the real room wherever the sky should be.
+        /// Without a skybox, the background is the (opaque) fog colour.
+        /// </summary>
+        static void UseEnvironmentSky()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            if (RenderSettings.skybox != null)
+            {
+                cam.clearFlags = CameraClearFlags.Skybox;
+            }
+            else
+            {
+                Color c = RenderSettings.fog ? RenderSettings.fogColor : Color.black;
+                c.a = 1f;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = c;
+            }
         }
 
         /// <summary>Moves the rig so the real keyboard sits on the mount, then the virtual keyboard onto it.</summary>

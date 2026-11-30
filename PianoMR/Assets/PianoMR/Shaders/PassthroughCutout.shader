@@ -1,7 +1,8 @@
 // Punches a hole into the virtual world so Quest passthrough (rendered as an underlay) shows
 // through. Writes transparent black (alpha 0) and depth, drawn before other opaque geometry.
 // Only back faces are drawn (Cull Front), so virtual objects INSIDE the box stay visible while
-// everything behind the box is hidden.
+// everything behind the box is hidden. Pixels already marked in the stencil by a note bar
+// (PianoMR/NoteBar, drawn just before) are skipped, so bars are never hidden by the box.
 Shader "PianoMR/PassthroughCutout"
 {
     SubShader
@@ -13,6 +14,7 @@ Shader "PianoMR/PassthroughCutout"
             Name "Cutout"
             Tags { "LightMode" = "UniversalForward" }
             Cull Front
+            Stencil { Ref 1 Comp NotEqual }
             ZWrite On
             ZTest LEqual
             Blend Off
@@ -57,6 +59,7 @@ Shader "PianoMR/PassthroughCutout"
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
             Cull Front
+            Stencil { Ref 1 Comp NotEqual }
             ZWrite On
             ColorMask 0
 

@@ -23,7 +23,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 public final class MidiBridge {
     private static final String TAG = "PianoMR.Midi";
 
-    private static final ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<>();
+    // Each entry: { packed message, arrival time in System.nanoTime() }.
+    private static final ConcurrentLinkedQueue<long[]> queue = new ConcurrentLinkedQueue<>();
     private static final List<MidiDevice> devices = new ArrayList<>();
     private static final List<MidiOutputPort> ports = new ArrayList<>();
     private static MidiManager manager;
@@ -62,16 +63,26 @@ public final class MidiBridge {
         queue.clear();
     }
 
-    /** Returns the queued messages, or null when there are none (avoids garbage every frame). */
-    public static int[] poll() {
+    /**
+     * Returns the queued messages as pairs { message, nanoTime, message, nanoTime, ... }, or null
+     * when there are none (avoids garbage every frame). The times let recordings keep the exact
+     * timing instead of Unity's frame times.
+     */
+    public static long[] poll() {
         if (queue.isEmpty()) return null;
-        ArrayList<Integer> out = new ArrayList<>();
-        Integer m;
+        ArrayList<long[]> out = new ArrayList<>();
+        long[] m;
         while ((m = queue.poll()) != null) out.add(m);
-        int[] result = new int[out.size()];
-        for (int i = 0; i < result.length; i++) result[i] = out.get(i);
+        long[] result = new long[out.size() * 2];
+        for (int i = 0; i < out.size(); i++) {
+            result[i * 2] = out.get(i)[0];
+            result[i * 2 + 1] = out.get(i)[1];
+        }
         return result;
     }
+
+    /** The clock the message times use, so Unity can convert them to its own clock. */
+    public static long nowNanos() { return System.nanoTime(); }
 
     public static String getStatus() { return status; }
 
@@ -132,7 +143,8 @@ public final class MidiBridge {
                 int type = runningStatus & 0xF0;
                 int needed = (type == 0xC0 || type == 0xD0) ? 1 : 2;
                 if (dataCount == needed) {
-                    queue.add((runningStatus << 16) | (data[0] << 8) | (needed == 2 ? data[1] : 0));
+                    long time = timestamp > 0 ? timestamp : System.nanoTime();
+                    queue.add(new long[] { (runningStatus << 16) | (data[0] << 8) | (needed == 2 ? data[1] : 0), time });
                     dataCount = 0;
                 }
             }

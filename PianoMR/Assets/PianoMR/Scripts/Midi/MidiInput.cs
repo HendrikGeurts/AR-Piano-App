@@ -28,8 +28,17 @@ namespace PianoMR
 
         public string Status => _backend != null ? _backend.Status : "No MIDI backend on this platform";
 
+        /// <summary>
+        /// When the message being handled arrived, on the Time.realtimeSinceStartupAsDouble clock.
+        /// Read it inside a NoteOn / NoteOff / ControlChange handler. On the Quest it is the exact
+        /// arrival time from Android, not the frame time, so recordings keep the real timing.
+        /// </summary>
+        public double EventTime => _dispatching ? _eventTime : Time.realtimeSinceStartupAsDouble;
+
         readonly bool[] _held = new bool[128];
         IMidiBackend _backend;
+        double _eventTime;
+        bool _dispatching;
 
         public bool IsHeld(int note) => note >= 0 && note < 128 && _held[note];
 
@@ -56,8 +65,13 @@ namespace PianoMR
         {
             if (_backend != null)
             {
-                while (_backend.TryRead(out int packed))
-                    Dispatch((packed >> 16) & 0xFF, (packed >> 8) & 0x7F, packed & 0x7F);
+                while (_backend.TryRead(out int packed, out double time))
+                {
+                    _eventTime = time;
+                    _dispatching = true;
+                    try { Dispatch((packed >> 16) & 0xFF, (packed >> 8) & 0x7F, packed & 0x7F); }
+                    finally { _dispatching = false; }
+                }
             }
 #if UNITY_EDITOR
             if (computerKeyboardInEditor) UpdateComputerKeyboard();
@@ -152,6 +166,7 @@ namespace PianoMR
         string Status { get; }
         void Open();
         void Close();
-        bool TryRead(out int packed);
+        /// <summary>Next message and its arrival time (Time.realtimeSinceStartupAsDouble clock).</summary>
+        bool TryRead(out int packed, out double time);
     }
 }

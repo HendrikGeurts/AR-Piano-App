@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 716cb4c3b32adcf4abe1ddc7e8fcbc5c, type: 3}
   m_Name: Theme_Default
   m_EditorClassIdentifier: Assembly-CSharp::PianoMR.SongTheme
-  environmentScene: Env_Template
+  displayName: Default
+  environmentScene: Env_Default
   barMaterial: {fileID: 0}
   colorProperty: _BaseColor
   rightHandColor: {r: 0.25, g: 0.85, b: 1, a: 1}
@@ -20,11 +21,11 @@ MonoBehaviour:
   splitNote: 60
   velocityHighlight: {r: 1, g: 1, b: 1, a: 1}
   velocityInfluence: 0.3
-  riseSpeed: 0.25
+  speed: 0.25
   initialLength: 0.01
-  maxHeight: 2.5
+  maxDistance: 2.5
   barWidthScale: 0.85
-  barDepth: 0.015
-  tiltAngle: 0
+  streamHeight: 0
+  slopeAngle: 0
   pressEffectPrefab: {fileID: 0}
   pressEffectLifetime: 2
