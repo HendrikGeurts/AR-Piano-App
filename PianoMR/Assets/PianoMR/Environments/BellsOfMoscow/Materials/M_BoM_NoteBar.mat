@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_BoM_NoteBar
+  m_Shader: {fileID: 4800000, guid: 257fda083de948379697a024a9107194, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _AnimSpeed: 1
+    - _CoreStrength: 0.3
+    - _CornerRadius: 0.004
+    - _RibbonStrength: 0.6
+    - _RimWidth: 0.0012
+    - _SparkleStrength: 1
+    - _TickSpacing: 0.09
+    m_Colors:
+    - _BaseColor: {r: 0.6784314, g: 0.6509804, b: 0.8156863, a: 1}
+    - _CoreColor: {r: 1, g: 0.94, b: 0.8, a: 1}
+    - _FillColor: {r: 0.13, g: 0.05, b: 0.3, a: 1}
+    - _GoldColor: {r: 1, g: 0.7, b: 0.3, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

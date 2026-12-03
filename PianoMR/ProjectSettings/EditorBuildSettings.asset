@@ -29,6 +29,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PianoMR/Scenes/Passthrough.unity
     guid: b326a3868aab12343a2874950b3c6b9e
+  - enabled: 1
+    path: Assets/PianoMR/Environments/ClairDeLune/Env_ClairDeLune.unity
+    guid: 5dd3bbf9f2228454ca55c5da11cf7319
+  - enabled: 1
+    path: Assets/PianoMR/Environments/BellsOfMoscow/Env_BellTower.unity
+    guid: 9ba1bd8136bce5d4fb7d2c1f48b7b630
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 4c339656dc0792e4682f7a2ce6ba5402, type: 2}

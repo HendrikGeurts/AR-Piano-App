@@ -11,6 +11,8 @@ namespace PianoMR
     /// "NoteBars" transform behind the keys, so SongTheme.streamHeight and slopeAngle move and
     /// tilt the whole stream. The corners are rounded by the PianoMR/NoteBar shader
     /// (SongTheme.cornerRadius), which keeps the radius the same however long a bar grows.
+    /// A theme can add a halo (SongTheme.barGlowMaterial, e.g. PianoMR/NoteBarGlow), drawn on the
+    /// mesh's second submesh: a ring around the bar's outline.
     /// </summary>
     public class NoteBarVisualizer : MonoBehaviour
     {
@@ -45,6 +47,9 @@ namespace PianoMR
         MaterialPropertyBlock _props;
         bool _warnedNoTheme;
         Material _checkedMaterial;
+        readonly Material[] _oneMaterial = new Material[1];
+        readonly Material[] _twoMaterials = new Material[2];
+        NoteParticles _particles, _particlesSource;
 
         static readonly int CornerRadiusId = Shader.PropertyToID("_CornerRadius");
         const int CornerSegments = 6;
@@ -69,6 +74,7 @@ namespace PianoMR
         {
             midi.NoteOn -= HandleNoteOn;
             midi.NoteOff -= HandleNoteOff;
+            if (_particles != null) _particles.ReleaseAll();
         }
 
         void HandleNoteOn(int note, float velocity)
@@ -87,8 +93,19 @@ namespace PianoMR
             bar.near = 0f;
             bar.far = theme.initialLength;
             bar.held = true;
-            bar.renderer.sharedMaterial = theme.barMaterial != null ? theme.barMaterial : defaultBarMaterial;
-            CheckShape(bar.renderer.sharedMaterial);
+            Material body = theme.barMaterial != null ? theme.barMaterial : defaultBarMaterial;
+            if (theme.barGlowMaterial != null)
+            {
+                _twoMaterials[0] = body;
+                _twoMaterials[1] = theme.barGlowMaterial;
+                bar.renderer.sharedMaterials = _twoMaterials;
+            }
+            else
+            {
+                _oneMaterial[0] = body;
+                bar.renderer.sharedMaterials = _oneMaterial;
+            }
+            CheckShape(body);
             _props.Clear();
             _props.SetColor(theme.colorProperty, theme.GetColor(note, velocity));
             _props.SetFloat(CornerRadiusId, theme.cornerRadius);
@@ -98,6 +115,10 @@ namespace PianoMR
 
             _heldBars[note] = bar;
             _active.Add(bar);
+
+            UpdateParticlesInstance();
+            if (_particles != null)
+                _particles.NoteOn(note, new Vector3(keyboard.KeyCenterX(note), 0f, 0f), keyboard.KeyWidth(note), velocity);
 
             if (theme.pressEffectPrefab != null)
             {
@@ -120,8 +141,19 @@ namespace PianoMR
                                  "Start bar shaders from a copy of NoteBar.shader.", this);
         }
 
+        /// <summary>One instance of the theme's NoteParticles prefab, under the bar stream; replaced when the theme changes.</summary>
+        void UpdateParticlesInstance()
+        {
+            if (_particlesSource == theme.noteParticles) return;
+            if (_particles != null) Destroy(_particles.gameObject);
+            _particles = null;
+            _particlesSource = theme.noteParticles;
+            if (_particlesSource != null) _particles = Instantiate(_particlesSource, _container, false);
+        }
+
         void HandleNoteOff(int note)
         {
+            if (_particles != null) _particles.NoteOff(note);
             if (_heldBars[note] == null) return;
             _heldBars[note].held = false;
             _heldBars[note] = null;
@@ -187,6 +219,10 @@ namespace PianoMR
         /// moves them onto the rounded outline using the bar's real size: uv1 holds where a vertex
         /// is anchored (x: -1 left, 1 right, 0 middle; y: 0 near end, 1 far end, 0.5 middle) and
         /// uv2 the direction from the corner circle's centre.
+        ///
+        /// Submesh 1 is the halo ring: the top outline once more, and a third copy of it with uv3.x = 1,
+        /// which a glow shader pushes out by its halo width (GetNoteBarVertexPadded). Renderers with
+        /// only one material never draw it.
         /// </summary>
         static Mesh BuildRoundedBar()
         {
@@ -232,6 +268,18 @@ namespace PianoMR
                 normals.Add(Vector3.down);
             }
 
+            // Third copy of the outline: the halo ring's outer edge.
+            int ring = positions.Count;
+            for (int i = 1; i <= outline; i++)
+            {
+                positions.Add(positions[i]);
+                anchors.Add(anchors[i]);
+                dirs.Add(dirs[i]);
+                normals.Add(Vector3.up);
+            }
+            var ringFlags = new List<Vector2>();
+            for (int i = 0; i < positions.Count; i++) ringFlags.Add(new Vector2(i >= ring ? 1f : 0f, 0f));
+
             // UV0 is the plain rectangle mapping; the NoteBar shader recomputes it from the real shape.
             var uvs = new List<Vector2>();
             foreach (var p in positions) uvs.Add(new Vector2(p.x + 0.5f, p.z));
@@ -246,14 +294,28 @@ namespace PianoMR
                 tris.Add(count); tris.Add(count + a); tris.Add(count + b);
             }
 
+            var ringTris = new List<int>();
+            for (int i = 0; i < outline; i++)
+            {
+                int a = 1 + i, b = 1 + (i + 1) % outline;
+                int outerA = ring + i, outerB = ring + (i + 1) % outline;
+                ringTris.Add(a); ringTris.Add(outerB); ringTris.Add(b);
+                ringTris.Add(a); ringTris.Add(outerA); ringTris.Add(outerB);
+            }
+
             var mesh = new Mesh { name = "NoteBarRounded" };
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
             mesh.SetUVs(1, anchors);
             mesh.SetUVs(2, dirs);
+            mesh.SetUVs(3, ringFlags);
+            mesh.subMeshCount = 2;
             mesh.SetTriangles(tris, 0);
-            mesh.RecalculateBounds();
+            mesh.SetTriangles(ringTris, 1);
+            // The shader moves vertices out to the real outline and the halo past the unit rectangle
+            // (most on short or narrow bars), so give culling room around it.
+            mesh.bounds = new Bounds(new Vector3(0f, 0f, 0.5f), new Vector3(3f, 0.02f, 3f));
             return mesh;
         }
     }

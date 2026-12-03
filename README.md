@@ -251,7 +251,7 @@ These came up while setting up and are not built yet:
 - **Your arms.** Hands and a short piece of forearm show through with hand tracking (see the
   Passthrough scene); the rest of your arms still disappears into the virtual scene. Hand tracking
   has no elbow joints, so longer arms would need body tracking.
-- **Bar style.** For now it's flat, unlit colour: right hand / left hand split at middle C, and
+- **Bar style.** For now it's flat, unlit colour, one colour for every bar (no left/right hand split), and
   harder strikes look brighter. Glow, trails or particles can be added per theme. Bloom
   post-processing is expensive on Quest and can break passthrough.
 - **Sustain pedal.** Pedal (CC64) events reach `MidiInput.ControlChange`, but nothing uses them

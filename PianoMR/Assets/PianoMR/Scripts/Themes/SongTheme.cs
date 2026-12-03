@@ -23,12 +23,13 @@ namespace PianoMR
                  "shader: it includes NoteBarShape.hlsl (the rounded bar shape) and the stencil that keeps bars " +
                  "visible over the passthrough box around the keys.")]
         public Material barMaterial;
+        [Tooltip("Optional halo drawn around every bar, as a second material on the bar mesh's halo ring " +
+                 "(e.g. the PianoMR/NoteBarGlow shader). Empty = no halo.")]
+        public Material barGlowMaterial;
         [Tooltip("Colour property of the bar shader (_BaseColor for URP shaders).")]
         public string colorProperty = "_BaseColor";
-        public Color rightHandColor = new Color(0.25f, 0.85f, 1f);
-        public Color leftHandColor = new Color(1f, 0.55f, 0.2f);
-        [Tooltip("Notes below this count as left hand. 60 = middle C.")]
-        [Range(21, 108)] public int splitNote = 60;
+        [Tooltip("The one colour every bar has (no left/right hand split).")]
+        [FormerlySerializedAs("rightHandColor")] public Color barColor = new Color(0.25f, 0.85f, 1f);
         [Tooltip("Harder key strikes blend the bar towards this colour.")]
         public Color velocityHighlight = Color.white;
         [Range(0f, 1f)] public float velocityInfluence = 0.3f;
@@ -51,6 +52,9 @@ namespace PianoMR
         [Range(-80f, 80f)] public float slopeAngle = 0f;
 
         [Header("Optional extras")]
+        [Tooltip("Particles for every note (a NoteParticles prefab): a flash where the bar starts when a key goes " +
+                 "down, and a column rising from there while it's held. Empty = none.")]
+        public NoteParticles noteParticles;
         [Tooltip("Spawned where a bar starts, e.g. a particle burst. Destroyed after its lifetime.")]
         public GameObject pressEffectPrefab;
         public float pressEffectLifetime = 2f;
@@ -60,8 +64,7 @@ namespace PianoMR
 
         public Color GetColor(int note, float velocity)
         {
-            Color baseColor = note < splitNote ? leftHandColor : rightHandColor;
-            return Color.Lerp(baseColor, velocityHighlight, velocity * velocityInfluence);
+            return Color.Lerp(barColor, velocityHighlight, velocity * velocityInfluence);
         }
     }
 }

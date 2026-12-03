@@ -15,6 +15,13 @@ video = a new environment scene + SongTheme. README.md has the architecture and 
 - Playable scenes = SongThemes listed in Scene Selection (`SceneSelection.cs`); each environment gets its own folder
   `PianoMR/Assets/PianoMR/Environments/<Name>/` (scene `Env_<Name>.unity` + its materials). `Default` is built by
   `Editor/DefaultEnvironmentSetup.cs`.
+- 3D models are made by Python scripts for Blender 5.3 (`D:/Program Files/Blender Foundation/Blender 5.3/blender.exe`),
+  run headless: `blender --background --factory-startup --python tools/blender/<script>.py -- <args>`. They export
+  FBX into `PianoMR/Assets/PianoMR/Models/` (in keyboard space for the piano frame) and render previews to
+  `tools/blender/previews/` to look at. `Editor/ModelImportSettings.cs` sets the import options and logs each
+  model's bounds to the Editor log, which shows whether the axes came through right. Unity turns Blender
+  (x, y, z) into (-x, z, -y), so scripts turn a mesh half round about Z before export. The piano frame is
+  `tools/blender/piano_frame.py`, sized for the user's Korg B2.
 - `PianoMR/Assets/PianoMR/Editor/PianoMRSetup.cs` regenerates Core.unity, Env_Template.unity, materials and
   Theme_Default; it overwrites those two scenes, so don't rerun it once the user has edited them.
 
@@ -26,6 +33,8 @@ video = a new environment scene + SongTheme. README.md has the architecture and 
 - Every note bar shader (one per song look if needed) includes `Shaders/NoteBarShape.hlsl`, the rounded bar shape
   that is the same in every theme: start from a copy of `NoteBar.shader` and change only the fragment colour
   (keep the include, `_CornerRadius`, the stencil blocks and the DepthOnly pass).
+  A halo around the bars is a second material (`SongTheme.barGlowMaterial`, e.g. `NoteBarGlow.shader`): additive,
+  no stencil, drawn on the bar mesh's halo-ring submesh via `GetNoteBarVertexPadded`.
 - Keep code free of OVR types where possible (only the editor setup script uses them), so the SDK can be upgraded.
 
 ## Checking changes

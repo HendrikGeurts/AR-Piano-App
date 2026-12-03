@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 716cb4c3b32adcf4abe1ddc7e8fcbc5c, type: 3}
+  m_Name: Theme_ClairDeLune
+  m_EditorClassIdentifier: Assembly-CSharp::PianoMR.SongTheme
+  displayName: Clair de Lune
+  environmentScene: Env_ClairDeLune
+  barMaterial: {fileID: 0}
+  colorProperty: _BaseColor
+  rightHandColor: {r: 0.72, g: 0.84, b: 1, a: 1}
+  leftHandColor: {r: 0.62, g: 0.45, b: 1, a: 1}
+  splitNote: 60
+  velocityHighlight: {r: 1, g: 1, b: 1, a: 1}
+  velocityInfluence: 0.35
+  cornerRadius: 0.004
+  speed: 0.3
+  initialLength: 0.01
+  maxDistance: 9
+  barWidthScale: 0.85
+  streamHeight: 0.017
+  slopeAngle: 0
+  pressEffectPrefab: {fileID: 0}
+  pressEffectLifetime: 2

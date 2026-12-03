@@ -79,6 +79,8 @@ namespace PianoMR
                     }
                     yield return op;
                     scene = SceneManager.GetSceneByName(theme.environmentScene);
+                    // Additively loaded light probes only light objects once the probe set is rebuilt.
+                    LightProbes.Tetrahedralize();
                 }
                 // The environment's skybox, fog and ambient light come from the active scene.
                 SceneManager.SetActiveScene(scene);
