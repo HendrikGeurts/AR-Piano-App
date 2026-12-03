@@ -56,7 +56,8 @@ if a.blend is None:
 # ---------------------------------------------------------------- dimensions (keyboard space)
 W = 52 * 0.02352          # 88 keys = 52 white keys
 KEY_LEN = 0.150
-GAP = 0.004               # outer keys to the cheeks
+GAP = 0.0055              # outer keys to the cheeks; not 4 mm, the passthrough hole's side margin, or the
+                          # cheeks' inner faces flicker against the hole's walls
 CHEEK_W = 0.045
 DECK_TOP = 0.015
 FRONT = 0.008             # case in front of the key fronts
@@ -259,9 +260,17 @@ roll = [(-FRONT + r_roll - r_roll * math.sin(math.radians(90 * i / 8)),
 cheek_profile = [(-FRONT, BOTTOM), (DECK_END, BOTTOM)] + top + roll
 for side, x0 in (("L", XL), ("R", XR - CHEEK_W)):
     prism(f"Cheek {side}", cheek_profile, x0, x0 + CHEEK_W, WOOD, bevel=0.004, segments=3)
-    # a brass edge along the cheek's top, inset from both faces
+    # a brass edge along the cheek's top, a little wider than the cheek and standing 1 mm proud of the wood
+    # all along (top and rolled front), so no brass face lies in the same plane as a wood face (that flickers)
     cap = [(z, y) for z, y in top] + roll
-    cap_profile = cap + [(z, y - 0.006) for z, y in reversed(cap)]
+    cap_n = []
+    for i in range(len(cap)):
+        (z0, y0), (z1, y1) = cap[max(i - 1, 0)], cap[min(i + 1, len(cap) - 1)]
+        tz, ty = z1 - z0, y1 - y0
+        ln = math.hypot(tz, ty)
+        cap_n.append((ty / ln, -tz / ln))           # outward: up along the top, forwards at the rolled front
+    cap_profile = [(z + nz * 0.001, y + ny * 0.001) for (z, y), (nz, ny) in zip(cap, cap_n)] + \
+        [(z - nz * 0.005, y - ny * 0.005) for (z, y), (nz, ny) in reversed(list(zip(cap, cap_n)))]
     prism(f"Cheek {side} Brass Edge", cap_profile, x0 - 0.0015, x0 + CHEEK_W + 0.0015, BRASS, bevel=0.0015)
 
 # Key bed and key slip between the cheeks (under and in front of the keys).
