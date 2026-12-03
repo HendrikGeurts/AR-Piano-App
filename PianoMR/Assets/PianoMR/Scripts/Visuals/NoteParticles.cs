@@ -42,10 +42,10 @@ namespace PianoMR
         [Range(0f, 1f)] public float goldShare = 0.2f;
 
         [Header("Smoke wisps")]
-        public Color wispColor = new Color(0.32f, 0.42f, 1f, 0.55f);
+        public Color wispColor = new Color(0.32f, 0.42f, 1f, 0.3f);
         public Vector2 wispRiseSpeed = new Vector2(0.12f, 0.3f);
         public Vector2 wispLifetime = new Vector2(1.8f, 2.8f);
-        public Vector2 wispSize = new Vector2(0.012f, 0.03f);
+        public Vector2 wispSize = new Vector2(0.006f, 0.015f);
 
         [Header("Strike")]
         [Tooltip("How much harder strikes give more and bigger particles (0 = every strike the same).")]

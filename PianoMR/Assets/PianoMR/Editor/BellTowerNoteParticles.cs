@@ -75,7 +75,7 @@ namespace PianoMR.EditorTools
                 trails.enabled = true;
                 trails.mode = ParticleSystemTrailMode.PerParticle;
                 trails.ratio = 1f;
-                trails.lifetime = 0.45f;
+                trails.lifetime = 0.32f;
                 trails.minVertexDistance = 0.01f;
                 trails.worldSpace = true;
                 trails.dieWithParticles = false;

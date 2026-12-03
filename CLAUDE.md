@@ -37,6 +37,8 @@ video = a new environment scene + SongTheme. README.md has the architecture and 
   no stencil, drawn on the bar mesh's halo-ring submesh via `GetNoteBarVertexPadded`.
   Light on the floor is a third optional material (`SongTheme.lightPoolMaterial`, `NoteBarLightPool.shader`) on a
   child of each bar placed at `lightPoolFloorHeight`; no realtime lights for bars.
+- Black-key bars lie `blackBarLift` (4 mm) above white-key bars in every theme (`NoteBarVisualizer.BarLift`), so
+  overlapping neighbours don't z-fight; anything placed per bar (light pools, particles) accounts for it.
 - Keep code free of OVR types where possible (only the editor setup script uses them), so the SDK can be upgraded.
 
 ## Checking changes

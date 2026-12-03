@@ -25,6 +25,9 @@ namespace PianoMR
         [SerializeField] Material defaultBarMaterial;
         [Tooltip("Gap between the back edge of the keys and the bars (meters).")]
         [SerializeField] float behindKeysOffset = 0.004f;
+        [Tooltip("Black-key bars sit this much higher than white-key bars (meters), so neighbouring bars that " +
+                 "overlap (a white and a black key a half step apart) don't flicker into one another.")]
+        [SerializeField] float blackBarLift = 0.004f;
 
         public SongTheme Theme
         {
@@ -124,7 +127,7 @@ namespace PianoMR
                 bar.lightPool.sharedMaterial = theme.lightPoolMaterial;
                 bar.lightPool.SetPropertyBlock(_props);
                 bar.lightPool.transform.localPosition =
-                    new Vector3(0f, theme.lightPoolFloorHeight - theme.streamHeight + LightPoolLift, 0f);
+                    new Vector3(0f, theme.lightPoolFloorHeight - theme.streamHeight + LightPoolLift - BarLift(note), 0f);
             }
             bar.transform.gameObject.SetActive(true);
             Place(bar);
@@ -134,7 +137,7 @@ namespace PianoMR
 
             UpdateParticlesInstance();
             if (_particles != null)
-                _particles.NoteOn(note, new Vector3(keyboard.KeyCenterX(note), 0f, 0f), keyboard.KeyWidth(note), velocity);
+                _particles.NoteOn(note, new Vector3(keyboard.KeyCenterX(note), BarLift(note), 0f), keyboard.KeyWidth(note), velocity);
 
             if (theme.pressEffectPrefab != null)
             {
@@ -201,12 +204,15 @@ namespace PianoMR
 
         void Place(Bar bar)
         {
-            bar.transform.localPosition = new Vector3(keyboard.KeyCenterX(bar.note), 0f, bar.near);
+            bar.transform.localPosition = new Vector3(keyboard.KeyCenterX(bar.note), BarLift(bar.note), bar.near);
             bar.transform.localScale = new Vector3(
                 keyboard.KeyWidth(bar.note) * theme.barWidthScale,
                 1f,
                 Mathf.Max(0.001f, bar.far - bar.near));
         }
+
+        /// <summary>Height of a note's bar above the stream: black-key bars lie just above white-key ones.</summary>
+        float BarLift(int note) => KeyboardLayout.IsBlack(note) ? blackBarLift : 0f;
 
         void Recycle(Bar bar, int index)
         {

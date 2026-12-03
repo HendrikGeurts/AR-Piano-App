@@ -64,10 +64,10 @@ MonoBehaviour:
   sparkleColor: {r: 0.82, g: 0.88, b: 1, a: 1}
   goldColor: {r: 1, g: 0.78, b: 0.45, a: 1}
   goldShare: 0.2
-  wispColor: {r: 0.32, g: 0.42, b: 1, a: 0.55}
+  wispColor: {r: 0.32, g: 0.42, b: 1, a: 0.3}
   wispRiseSpeed: {x: 0.12, y: 0.3}
   wispLifetime: {x: 1.8, y: 2.8}
-  wispSize: {x: 0.012, y: 0.03}
+  wispSize: {x: 0.006, y: 0.015}
   velocityInfluence: 0.6
 --- !u!1 &6809315563558116559
 GameObject:
@@ -8845,7 +8845,7 @@ ParticleSystem:
     lifetime:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 0.45
+      scalar: 0.32
       minScalar: 1
       maxCurve:
         serializedVersion: 2
