@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -29,7 +30,11 @@ namespace PianoMR
 
         // Editor play sessions without a domain reload would otherwise keep the last pick.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetRequested() => Requested = null;
+        static void ResetRequested()
+        {
+            Requested = null;
+            RoomViewWanted = false;
+        }
 
         public SongTheme Theme => theme;
 
@@ -96,6 +101,8 @@ namespace PianoMR
 
             calibration.Calibrated += Align;
             Align();
+            // Room view switched on in an earlier song scene of this session.
+            if (RoomViewWanted) SetRoomView(true);
         }
 
         void OnDestroy()
@@ -118,8 +125,12 @@ namespace PianoMR
             // room through in the Quest's recordings (a 1920x1920 capture reaches into the top-right,
             // nose-side corner of the left eye). Drawing the sky there too costs a few pixels.
             UnityEngine.Rendering.XRSRPSettings.occlusionMeshScale = 0f;
+            UseEnvironmentSkyOn(Camera.main);
+        }
 
-            Camera cam = Camera.main;
+        /// <summary>Makes <paramref name="cam"/> clear to the environment's sky (or opaque fog colour).</summary>
+        internal static void UseEnvironmentSkyOn(Camera cam)
+        {
             if (cam == null) return;
             if (RenderSettings.skybox != null)
             {
@@ -135,6 +146,57 @@ namespace PianoMR
                 c.a = 1f;
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = c;
+            }
+        }
+
+        /// <summary>
+        /// Room view stays on for the rest of the session once switched on (also in other song scenes),
+        /// so a recording session isn't interrupted when you change songs.
+        /// </summary>
+        public static bool RoomViewWanted { get; private set; }
+
+        /// <summary>True while the environment and the note bars are hidden and the real room shows instead.</summary>
+        public bool RoomView { get; private set; }
+        readonly List<GameObject> _hiddenForRoomView = new List<GameObject>();
+
+        /// <summary>
+        /// Room view: hides the environment and the note bars and lets passthrough show everywhere, so you
+        /// see your real hands with no delay. For takes filmed this way the virtual world is rendered on the
+        /// PC afterwards from the same head movement (PianoMR > Render Take).
+        /// </summary>
+        public void SetRoomView(bool on)
+        {
+            RoomViewWanted = on;
+            if (on == RoomView) return;
+            RoomView = on;
+            if (visualizer != null) visualizer.Hidden = on;
+            if (on)
+            {
+                _hiddenForRoomView.Clear();
+                Scene scene = theme != null ? SceneManager.GetSceneByName(theme.environmentScene) : default;
+                if (scene.IsValid() && scene.isLoaded)
+                {
+                    foreach (var root in scene.GetRootGameObjects())
+                    {
+                        if (!root.activeSelf) continue;
+                        root.SetActive(false);
+                        _hiddenForRoomView.Add(root);
+                    }
+                }
+                UnityEngine.Rendering.XRSRPSettings.occlusionMeshScale = 1f;
+                Camera cam = Camera.main;
+                if (cam != null)
+                {
+                    cam.clearFlags = CameraClearFlags.SolidColor;
+                    cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+                }
+            }
+            else
+            {
+                foreach (var go in _hiddenForRoomView)
+                    if (go != null) go.SetActive(true);
+                _hiddenForRoomView.Clear();
+                UseEnvironmentSky();
             }
         }
 

@@ -18,6 +18,10 @@ namespace PianoMR
     ///   then a beep marks time 0 of the MIDI file. Stop with a controller (trigger or A / X) or by
     ///   holding the three lowest keys; the stop gesture itself is cut off. Then Keep (saves the
     ///   .mid), Start over (a new take straight away) or Discard.
+    /// - View: switches between the virtual world and room view (the real room everywhere, no
+    ///   environment or bars). In room view a take also shows the sync strip at the top of your view and
+    ///   saves where your eyes were every frame (<see cref="TakeTracker"/>), so the PC can render the
+    ///   virtual world to match the Quest's video frame by frame (PianoMR > Render Take).
     ///
     /// Takes are saved in the app's folder on the headset: Android/data/(app id)/files/Recordings.
     /// <see cref="ThemeLoader"/> adds this menu (Resources/PlayMenu prefab) to song scenes.
@@ -35,6 +39,8 @@ namespace PianoMR
         [Tooltip("One row per PassthroughGrade.Item, in order.")]
         [SerializeField] MenuButton[] colourRows = new MenuButton[5];
         [SerializeField] Text reviewInfo;
+        [Tooltip("The View button on the main page (its label shows the current view).")]
+        [SerializeField] MenuButton viewButton;
         [Tooltip("Big countdown above the keys (canvas, pivot bottom centre). It shows in the video.")]
         [SerializeField] RectTransform countdownCanvas;
         [SerializeField] Text countdownText;
@@ -56,11 +62,17 @@ namespace PianoMR
         [SerializeField] Vector2 colourHoldSpeed = new Vector2(0.3f, 1f);
 
         const string MainHint = "Start the Quest's video recording first, then record a take.";
+        const string RoomHint = "Room view: start the Quest's video recording, then record a take. " +
+                                "The virtual world is added on the PC (PianoMR > Render Take).";
 
         MidiInput _midi;
         PianoKeyboard _keyboard;
         PassthroughGrade _grade;
         MidiRecorder _recorder;
+        TakeTracker _tracker;
+        ThemeLoader _themeLoader;
+        bool _tracked;      // the current take shows the sync strip and logs the eyes
+        double _beepTime;
         StickStepper _stick;
         InputAction _show, _stop;
         State _state = State.Hidden;
@@ -97,6 +109,8 @@ namespace PianoMR
             _midi = FindAnyObjectByType<MidiInput>();
             _keyboard = FindAnyObjectByType<PianoKeyboard>();
             _grade = FindAnyObjectByType<PassthroughGrade>();
+            _themeLoader = FindAnyObjectByType<ThemeLoader>();
+            _tracker = gameObject.AddComponent<TakeTracker>();
             if (_midi != null)
             {
                 _recorder = new MidiRecorder(_midi);
@@ -109,25 +123,26 @@ namespace PianoMR
             SetState(State.Hidden);
         }
 
+        // The actions are made in Awake; after a script reload during Play mode they are gone (null).
         void OnEnable()
         {
-            _stick.Enable();
-            _show.Enable();
-            _stop.Enable();
+            _stick?.Enable();
+            _show?.Enable();
+            _stop?.Enable();
         }
 
         void OnDisable()
         {
-            _stick.Disable();
-            _show.Disable();
-            _stop.Disable();
+            _stick?.Disable();
+            _show?.Disable();
+            _stop?.Disable();
         }
 
         void OnDestroy()
         {
-            _stick.Dispose();
-            _show.Dispose();
-            _stop.Dispose();
+            _stick?.Dispose();
+            _show?.Dispose();
+            _stop?.Dispose();
             _recorder?.Dispose();
             if (_midi != null) _midi.NoteOn -= OnNoteOn;
         }
@@ -185,7 +200,11 @@ namespace PianoMR
             SetEditing(-1);
             if (panelVisible) menu.Select(0);
 
-            if (state == State.Main) menu.ShowStatus(MainHint);
+            if (state == State.Main)
+            {
+                menu.ShowStatus(RoomView ? RoomHint : MainHint);
+                RefreshViewButton();
+            }
             if (state == State.Colour)
             {
                 menu.ShowStatus("Select a row to change it. Save keeps it for every scene.");
@@ -219,6 +238,25 @@ namespace PianoMR
         // ------------------------------------------------------------------ buttons (wired in the prefab)
 
         public void Hide() => SetState(State.Hidden);
+
+        bool RoomView => _themeLoader != null && _themeLoader.RoomView;
+
+        public void ToggleView()
+        {
+            if (_themeLoader == null)
+            {
+                menu.ShowStatus("Room view isn't available in this scene.");
+                return;
+            }
+            _themeLoader.SetRoomView(!_themeLoader.RoomView);
+            RefreshViewButton();
+            menu.ShowStatus(RoomView ? RoomHint : MainHint);
+        }
+
+        void RefreshViewButton()
+        {
+            if (viewButton != null) viewButton.SetLabel(RoomView ? "View: real room" : "View: virtual world");
+        }
 
         public void OpenColour()
         {
@@ -272,8 +310,9 @@ namespace PianoMR
             {
                 _recorder.Save(path, $"Piano MR take {_take}");
                 Debug.Log("[PlayMenu] Saved " + path);
+                if (_tracked && _tracker.FrameCount > 0) _tracker.Save(Path.ChangeExtension(path, null), _beepTime, TakeInfo());
                 SetState(State.Main);
-                menu.ShowStatus($"Saved take {_take}: Recordings/{file}");
+                menu.ShowStatus($"Saved take {_take}: Recordings/{file}" + (_tracked ? " (with head movement for the PC render)" : ""));
             }
             catch (Exception e)
             {
@@ -292,10 +331,36 @@ namespace PianoMR
 
         // ------------------------------------------------------------------ recording
 
+        TakeInfo TakeInfo()
+        {
+            var info = new TakeInfo
+            {
+                take = _take,
+                roomView = true,
+                length = _recorder.Length,
+                theme = _themeLoader != null && _themeLoader.Theme != null ? _themeLoader.Theme.name : "",
+                environmentScene = _themeLoader != null && _themeLoader.Theme != null ? _themeLoader.Theme.environmentScene : "",
+            };
+            if (_keyboard != null)
+            {
+                info.lowestNote = _keyboard.lowestNote;
+                info.highestNote = _keyboard.highestNote;
+                info.whiteKeyWidth = _keyboard.whiteKeyWidth;
+                info.whiteKeyLength = _keyboard.whiteKeyLength;
+                info.blackKeyLength = _keyboard.blackKeyLength;
+                info.blackKeyHeight = _keyboard.blackKeyHeight;
+                var cutout = _keyboard.GetComponentInChildren<KeyboardCutout>(true);
+                if (cutout != null) info.cutout = cutout.Current;
+            }
+            return info;
+        }
+
         IEnumerator Countdown()
         {
             _take++;
             SetState(State.Countdown);
+            // Room view: the sync strip shows from the countdown on, so the take is easy to find in the video.
+            _tracked = RoomView && _tracker.Begin();
             countdownCanvas.gameObject.SetActive(true);
             for (int i = countdownSeconds; i > 0; i--)
             {
@@ -311,7 +376,8 @@ namespace PianoMR
             audioSource.PlayScheduled(AudioSettings.dspTime + lead);
             yield return new WaitForSecondsRealtime((float)lead);
             _takeStarted = DateTime.Now;
-            _recorder.Begin(Time.realtimeSinceStartupAsDouble);
+            _beepTime = Time.realtimeSinceStartupAsDouble;
+            _recorder.Begin(_beepTime);
             SetState(State.Recording);
             countdownText.text = $"Take {_take}\n●";
             yield return new WaitForSecondsRealtime(0.6f);
@@ -343,6 +409,7 @@ namespace PianoMR
         {
             StopAllCoroutines();
             _recorder.End(endTime);
+            _tracker.End();
             SetState(State.Review);
             TimeSpan length = TimeSpan.FromSeconds(_recorder.Length);
             reviewInfo.text = $"Take {_take}:  {(int)length.TotalMinutes}:{length.Seconds:00}  ·  {_recorder.NoteCount} notes\n" +

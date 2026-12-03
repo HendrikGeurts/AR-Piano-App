@@ -1,14 +1,18 @@
 # Piano MR - copy the MIDI takes from the Quest to the PC.
 #
-# Copies the app's kept takes (Android/data/com.pianomr.app/files/Recordings/*.mid) into
+# Copies the app's kept takes (Android/data/com.pianomr.app/files/Recordings/*.mid, and for room-view
+# takes their .frames.csv and .take.json) into
 # $target\<date of the take>\. Takes already copied (same name and size) are skipped.
-# Works over the USB cable or over Wi-Fi (after Quest Session Setup); MIDI files are tiny.
+# Works over the USB cable or over Wi-Fi (after Quest Session Setup); these files are small.
 
 $ErrorActionPreference = "Continue"
 $adb = "D:\Program Files\Unity\Hub\Editor\6000.2.8f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe"
 $target = "D:\PianoMR Takes"
 $sources = @(
-    @{ Dir = "/sdcard/Android/data/com.pianomr.app/files/Recordings"; Pattern = "*.mid" }
+    @{ Dir = "/sdcard/Android/data/com.pianomr.app/files/Recordings"; Pattern = "*.mid" },
+    # Room-view takes also save the head movement, for PianoMR > Render Take.
+    @{ Dir = "/sdcard/Android/data/com.pianomr.app/files/Recordings"; Pattern = "*.frames.csv" },
+    @{ Dir = "/sdcard/Android/data/com.pianomr.app/files/Recordings"; Pattern = "*.take.json" }
 )
 
 & $adb start-server | Out-Null

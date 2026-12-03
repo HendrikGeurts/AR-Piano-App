@@ -7,7 +7,7 @@ namespace PianoMR.EditorTools
 {
     /// <summary>
     /// Builds Resources/PlayMenu.prefab, the menu inside song scenes (<see cref="PlayMenu"/>):
-    /// a panel standing right behind the keys with the Colour, Record and Close buttons, the
+    /// a panel standing right behind the keys with the Colour, Record, View and Close buttons, the
     /// colour rows and the take review, a big countdown, laser pointers and an audio source for
     /// the beeps. ThemeLoader instantiates it at runtime, so Core.unity doesn't need rebuilding.
     /// Run from PianoMR > Build Play Menu.
@@ -51,9 +51,11 @@ namespace PianoMR.EditorTools
             var main = Page(panel, "Main");
             var colour = MainMenuSetup.AddButton(main, "Colour", Vector2.zero, buttonSize);
             var record = MainMenuSetup.AddButton(main, "Record a take", Vector2.zero, buttonSize);
+            var view = MainMenuSetup.AddButton(main, "View: virtual world", Vector2.zero, buttonSize);
             var close = MainMenuSetup.AddButton(main, "Close", Vector2.zero, buttonSize);
             UnityEventTools.AddVoidPersistentListener(colour.onPressed, playMenu.OpenColour);
             UnityEventTools.AddVoidPersistentListener(record.onPressed, playMenu.StartTake);
+            UnityEventTools.AddVoidPersistentListener(view.onPressed, playMenu.ToggleView);
             UnityEventTools.AddVoidPersistentListener(close.onPressed, playMenu.Hide);
 
             // Colour page
@@ -109,7 +111,7 @@ namespace PianoMR.EditorTools
 
             PianoMRSetup.Wire(playMenu, ("menu", menu), ("panel", panel), ("pointers", pointers),
                 ("mainPage", main.gameObject), ("colourPage", colourPage.gameObject), ("reviewPage", review.gameObject),
-                ("reviewInfo", info), ("countdownCanvas", countdown), ("countdownText", countdownText), ("audioSource", audio));
+                ("reviewInfo", info), ("viewButton", view), ("countdownCanvas", countdown), ("countdownText", countdownText), ("audioSource", audio));
             var so = new SerializedObject(playMenu);
             var rowsProp = so.FindProperty("colourRows");
             rowsProp.arraySize = itemCount;

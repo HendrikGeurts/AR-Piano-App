@@ -256,6 +256,13 @@ namespace PianoMR
             if (notify) Calibrated?.Invoke();
         }
 
+        /// <summary>Hides the "Not calibrated yet" hint for good (Render Take replays a take on the PC).</summary>
+        public void HideInstructions()
+        {
+            holdToOpenCalibration = 0f;
+            if (instructions != null) instructions.gameObject.SetActive(false);
+        }
+
         void ShowInstructions()
         {
             if (instructions == null) return;

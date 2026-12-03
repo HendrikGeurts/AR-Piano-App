@@ -35,6 +35,18 @@ namespace PianoMR
             set => theme = value;
         }
 
+        /// <summary>Hides the bars, their particles and press effects (room view); they keep running unseen.</summary>
+        public bool Hidden
+        {
+            get => _hidden;
+            set
+            {
+                _hidden = value;
+                if (_container != null) _container.gameObject.SetActive(!value);
+            }
+        }
+        bool _hidden;
+
         class Bar
         {
             public Transform transform;
@@ -139,7 +151,7 @@ namespace PianoMR
             if (_particles != null)
                 _particles.NoteOn(note, new Vector3(keyboard.KeyCenterX(note), BarLift(note), 0f), keyboard.KeyWidth(note), velocity);
 
-            if (theme.pressEffectPrefab != null)
+            if (theme.pressEffectPrefab != null && !_hidden)
             {
                 var fx = Instantiate(theme.pressEffectPrefab, bar.transform.position, _container.rotation);
                 Destroy(fx, theme.pressEffectLifetime);

@@ -207,6 +207,7 @@ Core.unity doesn't need rebuilding.
 - **Colour:** the passthrough grading rows from the Passthrough scene's Colour page, adjusted while
   you see the scene. **Save** keeps them for every scene, **Back** undoes the changes.
 - **Record a take:** see below.
+- **View:** switches to **room view** (the real room everywhere, no environment or bars) and back.
 - **Close** hides the menu again.
 
 ## Recording for YouTube
@@ -243,6 +244,31 @@ it through a piano plugin (free: Spitfire LABS Soft Piano, Salamander Grand; pai
 Keyscape), or send it back to your own digital piano over USB and record its line-out, which
 gives your piano's exact sound with your exact timing and dynamics. Then sync it to the video by
 the beep. Or record the piano's line-out while playing, as before, and sync that.
+
+### Room-view takes: real hands, virtual world added on the PC
+
+Live hand passthrough lags behind fast fingers. Instead you can play in **room view** (Play menu →
+**View**), where the headset shows your whole real room, and add the virtual world afterwards:
+
+1. Start the Quest's video recording, switch to room view, record takes as usual. While a take
+   records, a **sync strip** (a row of black and white squares with a green and a magenta square at
+   its ends) shows at the top of your view. It spells out the app's frame number in every video
+   frame. Kept takes also save `<take>.frames.csv` (your eye positions, every frame) and
+   `<take>.take.json`.
+2. Copy the takes (`tools/Copy MIDI Takes.bat` copies the new files too) and the Quest video
+   (`Oculus/VideoShots` on the headset) to the PC.
+3. Unity: **PianoMR → Render Take**. Pick the take's `.mid` and the Quest video, press **Find the
+   take in the video** (reads the strip in every frame: which app frame, so which head pose and which
+   moment of the MIDI, and the video's exact framing), then **Render the clips**. Next to the take:
+   - `.real.mp4`: the take cut out of the Quest video, with its sound;
+   - `.virtual.mp4`: the virtual world filmed from your left eye in every frame, same size and framing;
+   - `.matte.mp4`: white where the headset would show the real keys (the keyboard hole);
+   - `.check.mp4`: the two mixed 50 / 50, to check the alignment.
+   All have the same size, frame rate and frame count. In CapCut put `.virtual` at the bottom and
+   `.real` on top, and cut out your hands and the keys.
+
+If the bars and your fingers don't start together, change **MIDI offset** in the window (Preview
+shows it) and render again.
 
 ## Still to decide
 
