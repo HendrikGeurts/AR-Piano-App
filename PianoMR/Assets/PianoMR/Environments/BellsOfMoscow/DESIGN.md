@@ -124,3 +124,6 @@ lantern #E3A34E, gold #FFDB94. The user builds this scene by hand, step by step;
   the halo M_BoM_NoteBarGlow (PianoMR/NoteBarGlow, additive, with dust). Note particles: Prefabs/BoM_NoteParticles
   (menu "Bell Tower: Build Note Particles"): a gold flash where the bar starts, then while held a rising column of
   twinkling sparkles (gold-white turning blue) and blue smoke-wisp trails. Three shared systems emitted from code.
+  Light on the floor: no real lights (too costly on the Quest); each bar draws a widened copy of itself on the floor
+  (M_BoM_NoteBarLightPool, PianoMR/NoteBarLightPool, floor * (1 + light)), lit only from 0.45 m behind the keys
+  (the piano case shadows the floor before that) to 7.5 m (where the belfry floor ends). Floor at keyboard y -0.74.

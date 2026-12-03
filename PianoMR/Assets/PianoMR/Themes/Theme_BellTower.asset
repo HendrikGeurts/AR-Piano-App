@@ -21,6 +21,8 @@ MonoBehaviour:
   velocityHighlight: {r: 1, g: 1, b: 1, a: 1}
   velocityInfluence: 0.3
   cornerRadius: 0.004
+  lightPoolMaterial: {fileID: 2100000, guid: d7cfbf9dbfc74da7be5f8594580eff99, type: 2}
+  lightPoolFloorHeight: -0.74
   speed: 0.6
   initialLength: 0.01
   maxDistance: 15

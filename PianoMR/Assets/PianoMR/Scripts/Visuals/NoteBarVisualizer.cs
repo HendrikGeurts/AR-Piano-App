@@ -12,7 +12,9 @@ namespace PianoMR
     /// tilt the whole stream. The corners are rounded by the PianoMR/NoteBar shader
     /// (SongTheme.cornerRadius), which keeps the radius the same however long a bar grows.
     /// A theme can add a halo (SongTheme.barGlowMaterial, e.g. PianoMR/NoteBarGlow), drawn on the
-    /// mesh's second submesh: a ring around the bar's outline.
+    /// mesh's second submesh: a ring around the bar's outline. And fake light on the floor
+    /// (SongTheme.lightPoolMaterial, e.g. PianoMR/NoteBarLightPool): each bar has a child lying on the
+    /// floor that draws a widened copy of the bar there.
     /// </summary>
     public class NoteBarVisualizer : MonoBehaviour
     {
@@ -34,6 +36,7 @@ namespace PianoMR
         {
             public Transform transform;
             public MeshRenderer renderer;
+            public MeshRenderer lightPool;
             public int note;
             public float near, far; // distances from the back edge of the keys
             public bool held;
@@ -43,7 +46,7 @@ namespace PianoMR
         readonly Stack<Bar> _pool = new Stack<Bar>();
         readonly Bar[] _heldBars = new Bar[128];
         Transform _container;
-        Mesh _mesh;
+        Mesh _mesh, _poolMesh;
         MaterialPropertyBlock _props;
         bool _warnedNoTheme;
         Material _checkedMaterial;
@@ -52,13 +55,17 @@ namespace PianoMR
         NoteParticles _particles, _particlesSource;
 
         static readonly int CornerRadiusId = Shader.PropertyToID("_CornerRadius");
+        static readonly int StreamWorldToLocalId = Shader.PropertyToID("_NoteBarStreamWorldToLocal");
+        // Light pools sit this far above the floor, so they never sink into it.
+        const float LightPoolLift = 0.003f;
         const int CornerSegments = 6;
 
         void Awake()
         {
             if (midi == null) midi = FindAnyObjectByType<MidiInput>();
             if (keyboard == null) keyboard = GetComponentInParent<PianoKeyboard>();
-            _mesh = BuildRoundedBar();
+            _mesh = BuildRoundedBar(false);
+            _poolMesh = BuildRoundedBar(true);
             _props = new MaterialPropertyBlock();
             _container = new GameObject("NoteBars").transform;
             _container.SetParent(keyboard.transform, false);
@@ -110,6 +117,15 @@ namespace PianoMR
             _props.SetColor(theme.colorProperty, theme.GetColor(note, velocity));
             _props.SetFloat(CornerRadiusId, theme.cornerRadius);
             bar.renderer.SetPropertyBlock(_props);
+            bool pool = theme.lightPoolMaterial != null;
+            bar.lightPool.gameObject.SetActive(pool);
+            if (pool)
+            {
+                bar.lightPool.sharedMaterial = theme.lightPoolMaterial;
+                bar.lightPool.SetPropertyBlock(_props);
+                bar.lightPool.transform.localPosition =
+                    new Vector3(0f, theme.lightPoolFloorHeight - theme.streamHeight + LightPoolLift, 0f);
+            }
             bar.transform.gameObject.SetActive(true);
             Place(bar);
 
@@ -165,6 +181,7 @@ namespace PianoMR
 
             _container.localPosition = new Vector3(0f, theme.streamHeight, keyboard.whiteKeyLength + behindKeysOffset);
             _container.localRotation = Quaternion.Euler(theme.slopeAngle, 0f, 0f);
+            Shader.SetGlobalMatrix(StreamWorldToLocalId, _container.worldToLocalMatrix);
 
             float step = theme.speed * Time.deltaTime;
             for (int i = _active.Count - 1; i >= 0; i--)
@@ -207,7 +224,15 @@ namespace PianoMR
             var r = go.AddComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
-            return new Bar { transform = go.transform, renderer = r };
+
+            var poolGo = new GameObject("LightPool");
+            poolGo.transform.SetParent(go.transform, false);
+            poolGo.AddComponent<MeshFilter>().sharedMesh = _poolMesh;
+            var pool = poolGo.AddComponent<MeshRenderer>();
+            pool.shadowCastingMode = ShadowCastingMode.Off;
+            pool.receiveShadows = false;
+            poolGo.SetActive(false);
+            return new Bar { transform = go.transform, renderer = r, lightPool = pool };
         }
 
         /// <summary>
@@ -223,8 +248,11 @@ namespace PianoMR
         /// Submesh 1 is the halo ring: the top outline once more, and a third copy of it with uv3.x = 1,
         /// which a glow shader pushes out by its halo width (GetNoteBarVertexPadded). Renderers with
         /// only one material never draw it.
+        ///
+        /// With lightPool, one submesh instead: the top face and the ring together (a light pool shader
+        /// pushes the ring out far and lights the whole area).
         /// </summary>
-        static Mesh BuildRoundedBar()
+        static Mesh BuildRoundedBar(bool lightPool)
         {
             var positions = new List<Vector3>();
             var anchors = new List<Vector2>();
@@ -290,6 +318,7 @@ namespace PianoMR
                 int a = 1 + i, b = 1 + (i + 1) % outline;
                 // Top face, seen from above, clockwise for Unity: centre, next, current.
                 tris.Add(0); tris.Add(b); tris.Add(a);
+                if (lightPool) continue;
                 // Bottom face, reversed.
                 tris.Add(count); tris.Add(count + a); tris.Add(count + b);
             }
@@ -303,19 +332,27 @@ namespace PianoMR
                 ringTris.Add(a); ringTris.Add(outerA); ringTris.Add(outerB);
             }
 
-            var mesh = new Mesh { name = "NoteBarRounded" };
+            if (lightPool)
+            {
+                tris.AddRange(ringTris);
+                ringTris.Clear();
+            }
+
+            var mesh = new Mesh { name = lightPool ? "NoteBarLightPool" : "NoteBarRounded" };
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
             mesh.SetUVs(1, anchors);
             mesh.SetUVs(2, dirs);
             mesh.SetUVs(3, ringFlags);
-            mesh.subMeshCount = 2;
+            mesh.subMeshCount = lightPool ? 1 : 2;
             mesh.SetTriangles(tris, 0);
-            mesh.SetTriangles(ringTris, 1);
+            if (!lightPool) mesh.SetTriangles(ringTris, 1);
             // The shader moves vertices out to the real outline and the halo past the unit rectangle
-            // (most on short or narrow bars), so give culling room around it.
-            mesh.bounds = new Bounds(new Vector3(0f, 0f, 0.5f), new Vector3(3f, 0.02f, 3f));
+            // (most on short or narrow bars), so give culling room around it. A light pool spreads
+            // tens of bar widths around a narrow, short bar.
+            float room = lightPool ? 80f : 3f;
+            mesh.bounds = new Bounds(new Vector3(0f, 0f, 0.5f), new Vector3(room, 0.02f, room));
             return mesh;
         }
     }

@@ -35,6 +35,8 @@ video = a new environment scene + SongTheme. README.md has the architecture and 
   (keep the include, `_CornerRadius`, the stencil blocks and the DepthOnly pass).
   A halo around the bars is a second material (`SongTheme.barGlowMaterial`, e.g. `NoteBarGlow.shader`): additive,
   no stencil, drawn on the bar mesh's halo-ring submesh via `GetNoteBarVertexPadded`.
+  Light on the floor is a third optional material (`SongTheme.lightPoolMaterial`, `NoteBarLightPool.shader`) on a
+  child of each bar placed at `lightPoolFloorHeight`; no realtime lights for bars.
 - Keep code free of OVR types where possible (only the editor setup script uses them), so the SDK can be upgraded.
 
 ## Checking changes

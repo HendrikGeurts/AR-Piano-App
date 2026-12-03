@@ -37,6 +37,12 @@ namespace PianoMR
                  "ends (capped at half the bar width). Needs the PianoMR/NoteBar shader.")]
         [Range(0f, 0.015f)] public float cornerRadius = 0.004f;
 
+        [Tooltip("Optional fake light the bars cast on the floor below them (e.g. the PianoMR/NoteBarLightPool " +
+                 "shader, which also sets where the floor is lit). Empty = none.")]
+        public Material lightPoolMaterial;
+        [Tooltip("Height of the environment's floor in keyboard space (meters, below the key tops = negative).")]
+        public float lightPoolFloorHeight = -0.74f;
+
         [Header("Note bar motion (meters, meters per second)")]
         [Tooltip("How fast the flat bars slide away from the keys.")]
         [FormerlySerializedAs("riseSpeed")] public float speed = 0.25f;
