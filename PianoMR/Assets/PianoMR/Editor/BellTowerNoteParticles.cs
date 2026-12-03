@@ -28,6 +28,8 @@ namespace PianoMR.EditorTools
             var starTex = MakeTexture($"{Root}/Textures/Particles/Sparkle.png", 64, 64, StarPixel);
             var wispTex = MakeTexture($"{Root}/Textures/Particles/Wisp.png", 128, 64, WispPixel);
             var glowMat = MakeMaterial($"{Root}/Materials/M_BoM_NoteGlow.mat", shader, glowTex, 1.2f, 0f);
+            glowMat.SetFloat("_CameraOffset", 0.05f);     // the flash sits on the deck: keep it in front of it
+            EditorUtility.SetDirty(glowMat);
             var starMat = MakeMaterial($"{Root}/Materials/M_BoM_NoteSparkle.mat", shader, starTex, 1.8f, 1f);
             var wispMat = MakeMaterial($"{Root}/Materials/M_BoM_NoteWisp.mat", shader, wispTex, 1.0f, 0f);
             AssetDatabase.SaveAssets();

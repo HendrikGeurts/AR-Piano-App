@@ -101,6 +101,8 @@ namespace PianoMR
         void OnDestroy()
         {
             if (calibration != null) calibration.Calibrated -= Align;
+            // Back to normal for the menus, which show the room everywhere anyway.
+            UnityEngine.Rendering.XRSRPSettings.occlusionMeshScale = 1f;
         }
 
         /// <summary>
@@ -111,11 +113,21 @@ namespace PianoMR
         /// </summary>
         static void UseEnvironmentSky()
         {
+            // The lens hides the corners of each eye image, so URP masks them with the XR occlusion
+            // mesh: depth only, no sky. They keep the clear colour, alpha 0 here, which lets the real
+            // room through in the Quest's recordings (a 1920x1920 capture reaches into the top-right,
+            // nose-side corner of the left eye). Drawing the sky there too costs a few pixels.
+            UnityEngine.Rendering.XRSRPSettings.occlusionMeshScale = 0f;
+
             Camera cam = Camera.main;
             if (cam == null) return;
             if (RenderSettings.skybox != null)
             {
                 cam.clearFlags = CameraClearFlags.Skybox;
+                // Opaque, in case anything still leaves a pixel to the clear colour.
+                Color bg = RenderSettings.fog ? RenderSettings.fogColor : Color.black;
+                bg.a = 1f;
+                cam.backgroundColor = bg;
             }
             else
             {

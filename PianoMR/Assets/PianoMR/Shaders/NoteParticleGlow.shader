@@ -5,6 +5,10 @@
 //
 // Like the bar halo (NoteBarGlow) it writes alpha as well as colour, so over the passthrough cutout
 // (the real keys) it glows over the room instead of vanishing. Fog fades it out with distance.
+//
+// _CameraOffset draws each particle that many meters closer to the camera (same place on screen). A big
+// camera-facing glow sitting on a surface (the press flash on the piano case's deck) otherwise dips into it,
+// and the surface cuts a hard-edged wedge out of the glow; set it to about the glow's radius there.
 Shader "PianoMR/NoteParticleGlow"
 {
     Properties
@@ -13,6 +17,7 @@ Shader "PianoMR/NoteParticleGlow"
         _Intensity ("Intensity", Range(0, 4)) = 1
         _Twinkle ("Twinkle", Range(0, 1)) = 0
         _TwinkleSpeed ("Twinkle Speed", Range(0, 20)) = 7
+        _CameraOffset ("Camera Offset (m)", Range(0, 0.2)) = 0
     }
 
     SubShader
@@ -44,6 +49,7 @@ Shader "PianoMR/NoteParticleGlow"
                 float _Intensity;
                 float _Twinkle;
                 float _TwinkleSpeed;
+                float _CameraOffset;
             CBUFFER_END
 
             struct Attributes
@@ -68,7 +74,9 @@ Shader "PianoMR/NoteParticleGlow"
                 Varyings output;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                positionWS += normalize(GetCameraPositionWS() - positionWS) * _CameraOffset;
+                output.positionCS = TransformWorldToHClip(positionWS);
                 output.color = input.color;
                 output.uv = float3(TRANSFORM_TEX(input.texcoord.xy, _MainTex), input.texcoord.z);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
