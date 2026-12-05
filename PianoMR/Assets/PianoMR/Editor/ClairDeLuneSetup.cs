@@ -18,7 +18,7 @@ namespace PianoMR.EditorTools
     /// a statue. The sky (turned 198°) puts the lake ahead and the château ahead-right; our own moon hangs
     /// low ahead-left.
     ///
-    /// Run from PianoMR > Environments > Build Clair de Lune. It asks before overwriting the scene.
+    /// Run from PianoMR > Environments > Clair de Lune > Build Clair de Lune. It asks before overwriting the scene.
     /// </summary>
     public static class ClairDeLuneSetup
     {
@@ -49,7 +49,7 @@ namespace PianoMR.EditorTools
 
         static Material _marble, _marbleDark, _rock, _wisteria, _hydrangea, _leaves, _lanternGlow, _statue;
 
-        [MenuItem("PianoMR/Environments/Build Clair de Lune")]
+        [MenuItem("PianoMR/Environments/Clair de Lune/Build Clair de Lune", false, 1)]
         public static void Build()
         {
             if (File.Exists(ScenePath) && !Application.isBatchMode &&

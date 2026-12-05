@@ -516,6 +516,7 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 8ff03d6da72f20e44b7fb5c3769e4178, type: 2}
   defaultBarMaterial: {fileID: 2100000, guid: 30b3ecbc07fc46345a73a9fe14016564, type: 2}
   behindKeysOffset: 0.004
+  blackBarLift: 0.004
 --- !u!114 &1530805009
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -581,7 +582,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80f79b6b097f59f4ea8cb3655f97d5c9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PianoMR.ThemeLoader
-  theme: {fileID: 11400000, guid: 8549b21f27901a14584aec5b29b84d88, type: 2}
+  theme: {fileID: 11400000, guid: 725280c24ebdc0143aab7ab475634684, type: 2}
   keyboard: {fileID: 1530805007}
   calibration: {fileID: 1530805009}
   visualizer: {fileID: 1530805008}
@@ -887,7 +888,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1805708548}
-  m_Mesh: {fileID: 1936667899}
+  m_Mesh: {fileID: 2015011725}
 --- !u!1 &1819908637 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 100000, guid: 126d619cf4daa52469682f85c1378b4a, type: 3}
@@ -1138,7 +1139,84 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1530805010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!43 &1936667899
+--- !u!1 &1984067672
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1984067674}
+  - component: {fileID: 1984067673}
+  m_Layer: 0
+  m_Name: MIDI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1984067673
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1984067672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a660502dde436424c9f1cec01bd2d3c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PianoMR.MidiInput
+  computerKeyboardInEditor: 1
+  logMessages: 0
+--- !u!4 &1984067674
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1984067672}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1985513709
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1985513710}
+  m_Layer: 0
+  m_Name: LeftHandOnControllerAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1985513710
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985513709}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1148077681}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!43 &2015011725
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1155,8 +1233,8 @@ Mesh:
     firstVertex: 0
     vertexCount: 8
     localAABB:
-      m_Center: {x: 0.61152, y: 0.044999998, z: 0.045}
-      m_Extent: {x: 0.62152, y: 0.074999996, z: 0.105000004}
+      m_Center: {x: 0.61152, y: -0.014, z: 0.076}
+      m_Extent: {x: 0.61551994, y: 0.014, z: 0.072000004}
   m_Shapes:
     vertices: []
     shapes: []
@@ -1235,7 +1313,7 @@ Mesh:
       format: 0
       dimension: 0
     m_DataSize: 96
-    _typelessdata: 0ad723bc8fc2f5bc8fc275bd41d49d3f8fc2f5bc8fc275bd0ad723bc8fc2f53d8fc275bd41d49d3f8fc2f53d8fc275bd0ad723bc8fc2f5bc9a99193e41d49d3f8fc2f5bc9a99193e0ad723bc8fc2f53d9a99193e41d49d3f8fc2f53d9a99193e
+    _typelessdata: 6f1283bb4260e5bc6f12833ba50f9d3f4260e5bc6f12833b6f1283bb000000006f12833ba50f9d3f000000006f12833b6f1283bb4260e5bc508d173ea50f9d3f4260e5bc508d173e6f1283bb00000000508d173ea50f9d3f00000000508d173e
   m_CompressedMesh:
     m_Vertices:
       m_NumItems: 0
@@ -1289,8 +1367,8 @@ Mesh:
       m_BitSize: 0
     m_UVInfo: 0
   m_LocalAABB:
-    m_Center: {x: 0.61152, y: 0.044999998, z: 0.045}
-    m_Extent: {x: 0.62152, y: 0.074999996, z: 0.105000004}
+    m_Center: {x: 0.61152, y: -0.014, z: 0.076}
+    m_Extent: {x: 0.61551994, y: 0.014, z: 0.072000004}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30
   m_BakedConvexCollisionMesh: 
@@ -1316,7 +1394,7 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
---- !u!1 &1984067672
+--- !u!1 &2083776166
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1324,74 +1402,28 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1984067674}
-  - component: {fileID: 1984067673}
+  - component: {fileID: 2083776167}
   m_Layer: 0
-  m_Name: MIDI
+  m_Name: barView
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1984067673
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1984067672}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a660502dde436424c9f1cec01bd2d3c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PianoMR.MidiInput
-  computerKeyboardInEditor: 1
-  logMessages: 0
---- !u!4 &1984067674
+--- !u!4 &2083776167
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1984067672}
+  m_GameObject: {fileID: 2083776166}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.44425902, y: -0.0026867755, z: 0.0013323225, w: 0.8958934}
+  m_LocalPosition: {x: -0.00923572, y: 0.91858935, z: 0.4858441}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1985513709
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1985513710}
-  m_Layer: 0
-  m_Name: LeftHandOnControllerAnchor
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1985513710
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1985513709}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1148077681}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
@@ -1403,3 +1435,4 @@ SceneRoots:
   - {fileID: 1539209442}
   - {fileID: 1657754395}
   - {fileID: 1507204977}
+  - {fileID: 2083776167}

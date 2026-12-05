@@ -41,7 +41,7 @@ namespace PianoMR.EditorTools
             return true;
         }
 
-        [MenuItem("PianoMR/Environments/Bell Tower: Build Blockout")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Build Blockout", false, 1)]
         public static void Build()
         {
             if (!OpenScene(out var scene, out var env)) return;

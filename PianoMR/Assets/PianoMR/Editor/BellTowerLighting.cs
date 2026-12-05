@@ -40,7 +40,7 @@ namespace PianoMR.EditorTools
             ("SnowOverlay_WallRight", "Blockout/Belfry/Side_Wall_R"),
         };
 
-        [MenuItem("PianoMR/Environments/Bell Tower: Set Up Lighting and Bake")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Set Up Lighting and Bake", false, 10)]
         public static void SetUp()
         {
             if (!BellTowerBlockout.OpenScene(out var scene, out var env)) return;

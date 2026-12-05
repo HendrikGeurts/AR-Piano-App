@@ -24,10 +24,6 @@ import zlib
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ap = argparse.ArgumentParser()
-ap.add_argument("--out", default="D:/PianoMR Assets/BellTower/Ornaments/code")
-ap.add_argument("--sheet", default=os.path.join(HERE, "previews", "ornaments_code.png"))
-a = ap.parse_args()
 
 
 # ---------------------------------------------------------------- drawing (image coordinates: x right, y down)
@@ -237,96 +233,108 @@ def soften(arr, r=1):
     return arr
 
 
-# ---------------------------------------------------------------- the five ornaments
-os.makedirs(a.out, exist_ok=True)
-results = {}
+# ---------------------------------------------------------------- the five ornaments (when run as a script; other
+# scripts import the drawing helpers above, e.g. mrs_magic_paint.py)
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="D:/PianoMR Assets/BellTower/Ornaments/code")
+    ap.add_argument("--sheet", default=os.path.join(HERE, "previews", "ornaments_code.png"))
+    a = ap.parse_args()
 
-# 1: apron side panel, the medallion hole at 70% across
-W, H = 1536, 1024
-cv = Canvas(W, H)
-mx, my, mr = 0.70 * W, 0.5 * H, 0.57 * H / 2
-vine_band(cv, 60, W - 60, H / 2, H / 2 - 80, (W - 120) / 3.0, 12, phase=0.0)
-cv.disc_cut(mx, my, mr + 18)
-ring(cv, mx, my, mr + 26, 7, 0.7)                   # a bead round the medallion, where the stems meet it
-results["1_panel"] = cv.a
+    # ---------------------------------------------------------------- the five ornaments
+    os.makedirs(a.out, exist_ok=True)
+    results = {}
 
-# 2: cheek strip with a cross medallion 1/4 from the left
-cv = Canvas(W, H)
-half = H / 6
-vine_band(cv, 0, W, H / 2, half - 12, W / 4.5, 8)
-cx, cr = W * 0.25, half * 0.82
-cv.disc_cut(cx, H / 2, cr + 14)
-ring(cv, cx, H / 2, cr, 11, 0.95)
-orthodox_cross(cv, cx, H / 2, cr * 1.45)
-results["2_cheek"] = cv.a
+    # 1: apron side panel, the medallion hole at 70% across
+    W, H = 1536, 1024
+    cv = Canvas(W, H)
+    mx, my, mr = 0.70 * W, 0.5 * H, 0.57 * H / 2
+    vine_band(cv, 60, W - 60, H / 2, H / 2 - 80, (W - 120) / 3.0, 12, phase=0.0)
+    cv.disc_cut(mx, my, mr + 18)
+    ring(cv, mx, my, mr + 26, 7, 0.7)                   # a bead round the medallion, where the stems meet it
+    results["1_panel"] = cv.a
 
-# 3: rail border, tileable (the width is a whole number of vine periods)
-cv = Canvas(W, H)
-vine_band(cv, 0, W, H / 2, H / 12 - 6, W / 6, 5)
-results["3_rail"] = cv.a
+    # 2: cheek strip with a cross medallion 1/4 from the left
+    cv = Canvas(W, H)
+    half = H / 6
+    vine_band(cv, 0, W, H / 2, half - 12, W / 4.5, 8)
+    cx, cr = W * 0.25, half * 0.82
+    cv.disc_cut(cx, H / 2, cr + 14)
+    ring(cv, cx, H / 2, cr, 11, 0.95)
+    orthodox_cross(cv, cx, H / 2, cr * 1.45)
+    results["2_cheek"] = cv.a
 
-# 4: sunburst
-S = 1024
-yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) + 0.5
-ox, oy = S / 2, S - 0.5
-r = np.hypot(xx - ox, yy - oy)
-th = np.degrees(np.arctan2(oy - yy, xx - ox))       # 0 = right, 90 = straight up
-sun = np.zeros((S, S), np.float32)
-n = 31
-rng = np.random.default_rng(7)
-for i in range(n):
-    centre = 180 * (i + 0.5) / n
-    long_ray = i % 2 == 0
-    r_out = (0.47 if long_ray else 0.39) * S * (1 + rng.uniform(-0.02, 0.02))
-    half_w = (1.6 if long_ray else 1.1) * (1 + rng.uniform(-0.15, 0.15))     # degrees at the outer end
-    r_in = 0.09 * S
-    taper = np.clip((r - r_in) / (r_out - r_in), 0, 1)
-    wdeg = half_w * (0.35 + 0.65 * taper)
-    across = np.abs(th - centre) / wdeg
-    val = np.clip(1 - across, 0, 1) ** 0.6 * (r > r_in) * (r < r_out)
-    val *= 1 - 0.4 * np.clip((r - (r_out - 0.06 * S)) / (0.06 * S), 0, 1)    # a little lower at the tip
-    sun = np.maximum(sun, val * (th > 0) * (th < 180))
-results["4_sunburst"] = sun
+    # 3: rail border, tileable (the width is a whole number of vine periods)
+    cv = Canvas(W, H)
+    vine_band(cv, 0, W, H / 2, H / 12 - 6, W / 6, 5)
+    results["3_rail"] = cv.a
 
-# 5: leg face, a cross above a climbing vine, in the middle third
-W5, H5 = 1024, 1536
-cv = Canvas(W5, H5)
-col_w = W5 / 3
-orthodox_cross(cv, W5 / 2, 300, 420)
-vine = Canvas(1536 - 600 - 60, int(col_w))          # drawn lying down, then stood up
-vine_band(vine, 0, vine.w, vine.h / 2, vine.h / 2 - 10, vine.w / 2.5, 9)
-stood = np.rot90(vine.a, 1)                          # its left end at the bottom
-cv.a[600:600 + stood.shape[0], int(W5 / 2 - stood.shape[1] / 2):int(W5 / 2 - stood.shape[1] / 2) + stood.shape[1]] = \
-    np.maximum(cv.a[600:600 + stood.shape[0], int(W5 / 2 - stood.shape[1] / 2):int(W5 / 2 - stood.shape[1] / 2) +
-                    stood.shape[1]], stood)
-results["5_leg"] = cv.a
+    # 4: sunburst
+    S = 1024
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) + 0.5
+    ox, oy = S / 2, S - 0.5
+    r = np.hypot(xx - ox, yy - oy)
+    th = np.degrees(np.arctan2(oy - yy, xx - ox))       # 0 = right, 90 = straight up
+    sun = np.zeros((S, S), np.float32)
+    n = 31
+    rng = np.random.default_rng(7)
+    for i in range(n):
+        centre = 180 * (i + 0.5) / n
+        long_ray = i % 2 == 0
+        r_out = (0.47 if long_ray else 0.39) * S * (1 + rng.uniform(-0.02, 0.02))
+        half_w = (1.6 if long_ray else 1.1) * (1 + rng.uniform(-0.15, 0.15))     # degrees at the outer end
+        r_in = 0.09 * S
+        taper = np.clip((r - r_in) / (r_out - r_in), 0, 1)
+        wdeg = half_w * (0.35 + 0.65 * taper)
+        across = np.abs(th - centre) / wdeg
+        val = np.clip(1 - across, 0, 1) ** 0.6 * (r > r_in) * (r < r_out)
+        val *= 1 - 0.4 * np.clip((r - (r_out - 0.06 * S)) / (0.06 * S), 0, 1)    # a little lower at the tip
+        sun = np.maximum(sun, val * (th > 0) * (th < 180))
+    results["4_sunburst"] = sun
 
-for name, arr in results.items():
-    arr = soften(np.clip(arr, 0, 1))
-    results[name] = arr
-    save_png16(os.path.join(a.out, name + ".png"), arr)
-    print("[ornaments] wrote", os.path.join(a.out, name + ".png"), arr.shape)
+    # 5: leg face, a cross above a climbing vine, in the middle third
+    W5, H5 = 1024, 1536
+    cv = Canvas(W5, H5)
+    col_w = W5 / 3
+    orthodox_cross(cv, W5 / 2, 300, 420)
+    vine = Canvas(1536 - 600 - 60, int(col_w))          # drawn lying down, then stood up
+    vine_band(vine, 0, vine.w, vine.h / 2, vine.h / 2 - 10, vine.w / 2.5, 9)
+    stood = np.rot90(vine.a, 1)                          # its left end at the bottom
+    cv.a[600:600 + stood.shape[0], int(W5 / 2 - stood.shape[1] / 2):int(W5 / 2 - stood.shape[1] / 2) + stood.shape[1]] = \
+        np.maximum(cv.a[600:600 + stood.shape[0], int(W5 / 2 - stood.shape[1] / 2):int(W5 / 2 - stood.shape[1] / 2) +
+                        stood.shape[1]], stood)
+    results["5_leg"] = cv.a
 
-
-# ---------------------------------------------------------------- contact sheet (a third of the size; the rail twice
-# side by side, to show the tiling)
-def third(arr):
-    h, w = arr.shape[0] // 3 * 3, arr.shape[1] // 3 * 3
-    return arr[:h, :w].reshape(h // 3, 3, w // 3, 3).mean((1, 3))
+    for name, arr in results.items():
+        arr = soften(np.clip(arr, 0, 1))
+        results[name] = arr
+        save_png16(os.path.join(a.out, name + ".png"), arr)
+        print("[ornaments] wrote", os.path.join(a.out, name + ".png"), arr.shape)
 
 
-tiles = {k: third(v) for k, v in results.items()}
-tiles["3_rail"] = np.hstack([tiles["3_rail"]] * 2)[:, 256:256 + 512]
-sheet = np.full((341 + 512 + 30, 512 * 3 + 40), 0.25, np.float32)
-x = 10
-for k in ("1_panel", "2_cheek", "3_rail"):
-    t = tiles[k]
-    sheet[10:10 + t.shape[0], x:x + t.shape[1]] = t
-    x += 522
-t = tiles["4_sunburst"]
-sheet[361:361 + t.shape[0], 10:10 + t.shape[1]] = t
-t = tiles["5_leg"]
-sheet[361:361 + t.shape[0], 400:400 + t.shape[1]] = t
-os.makedirs(os.path.dirname(a.sheet), exist_ok=True)
-save_png8(a.sheet, sheet)
-print("[ornaments] sheet", a.sheet)
+    # ---------------------------------------------------------------- contact sheet (a third of the size; the rail twice
+    # side by side, to show the tiling)
+    def third(arr):
+        h, w = arr.shape[0] // 3 * 3, arr.shape[1] // 3 * 3
+        return arr[:h, :w].reshape(h // 3, 3, w // 3, 3).mean((1, 3))
+
+
+    tiles = {k: third(v) for k, v in results.items()}
+    tiles["3_rail"] = np.hstack([tiles["3_rail"]] * 2)[:, 256:256 + 512]
+    sheet = np.full((341 + 512 + 30, 512 * 3 + 40), 0.25, np.float32)
+    x = 10
+    for k in ("1_panel", "2_cheek", "3_rail"):
+        t = tiles[k]
+        sheet[10:10 + t.shape[0], x:x + t.shape[1]] = t
+        x += 522
+    t = tiles["4_sunburst"]
+    sheet[361:361 + t.shape[0], 10:10 + t.shape[1]] = t
+    t = tiles["5_leg"]
+    sheet[361:361 + t.shape[0], 400:400 + t.shape[1]] = t
+    os.makedirs(os.path.dirname(a.sheet), exist_ok=True)
+    save_png8(a.sheet, sheet)
+    print("[ornaments] sheet", a.sheet)
+
+
+if __name__ == "__main__":
+    main()

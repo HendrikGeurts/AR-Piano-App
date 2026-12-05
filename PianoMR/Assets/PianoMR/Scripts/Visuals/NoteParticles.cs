@@ -47,6 +47,13 @@ namespace PianoMR
         public Vector2 wispLifetime = new Vector2(1.8f, 2.8f);
         public Vector2 wispSize = new Vector2(0.006f, 0.015f);
 
+        [Header("Along the bars")]
+        [Tooltip("Held-note sparkles start anywhere along this much of the bar behind its key (m), not only at the key.")]
+        public float spawnLength = 0.015f;
+        [Tooltip("Sparkles also drift this fast along the bar stream (m/s, + = away from the keys), so they travel " +
+                 "with the bars instead of staying behind at the keys.")]
+        public float streamDrift = 0f;
+
         [Header("Strike")]
         [Tooltip("How much harder strikes give more and bigger particles (0 = every strike the same).")]
         [Range(0f, 1f)] public float velocityInfluence = 0.6f;
@@ -96,7 +103,8 @@ namespace PianoMR
                     sparkles.Emit(new ParticleSystem.EmitParams
                     {
                         position = origin, applyShapeToPosition = false,
-                        velocity = transform.TransformDirection(dir.normalized) * pressSparkSpeed * Random.Range(0.4f, 1f) * strength,
+                        velocity = transform.TransformDirection(dir.normalized * pressSparkSpeed * Random.Range(0.4f, 1f) * strength
+                                                                + new Vector3(0f, 0f, streamDrift)),
                         startSize = Random.Range(sparkleSize.x, sparkleSize.y),
                         startLifetime = Random.Range(0.5f, 1.1f),
                         startColor = Random.value < 0.5f ? goldColor : pressColor,
@@ -115,9 +123,11 @@ namespace PianoMR
             for (int i = 0; i < _held.Length; i++) _held[i].on = false;
         }
 
-        void Update()
+        void Update() => Advance(Time.deltaTime);
+
+        /// <summary>Emits the held notes' particles for dt seconds (Update does; editor previews call it themselves).</summary>
+        public void Advance(float dt)
         {
-            float dt = Time.deltaTime;
             for (int n = 0; n < _held.Length; n++)
             {
                 if (!_held[n].on) continue;
@@ -165,13 +175,13 @@ namespace PianoMR
         Vector3 Origin(in Held h)
         {
             return transform.TransformPoint(h.local + new Vector3(Random.Range(-0.4f, 0.4f) * h.width, 0.002f,
-                                                                  Random.Range(0f, 0.015f)));
+                                                                  Random.Range(0f, Mathf.Max(spawnLength, 0.001f))));
         }
 
         Vector3 Rise(Vector2 speed, float sideways)
         {
             var v = new Vector3(Random.Range(-sideways, sideways), Random.Range(speed.x, speed.y),
-                                Random.Range(-sideways, sideways));
+                                Random.Range(-sideways, sideways) + streamDrift);
             return transform.TransformDirection(v);
         }
     }

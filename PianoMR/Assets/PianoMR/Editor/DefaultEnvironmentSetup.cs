@@ -10,7 +10,7 @@ namespace PianoMR.EditorTools
     /// Builds the "Default" scene: Environments/Default/Env_Default.unity, a plain, calm world
     /// (soft sky, floor fading into haze, one sun) with a simple satin-black piano case built
     /// around the real keys. Points Theme_Default at it, so it shows in Scene Selection as "Default".
-    /// Run from PianoMR > Build Default Environment. It asks before overwriting Env_Default.unity,
+    /// Run from PianoMR > Environments > Default > Build Default Environment. It asks before overwriting Env_Default.unity,
     /// so your own edits to it aren't lost by accident.
     /// </summary>
     public static class DefaultEnvironmentSetup
@@ -25,7 +25,7 @@ namespace PianoMR.EditorTools
         static readonly Color Haze = new Color(0.70f, 0.74f, 0.80f);
         static readonly Color SkyTint = new Color(0.52f, 0.60f, 0.72f);
 
-        [MenuItem("PianoMR/Build Default Environment")]
+        [MenuItem("PianoMR/Environments/Default/Build Default Environment", false, 1)]
         public static void BuildDefaultEnvironment()
         {
             if (File.Exists(ScenePath) && !Application.isBatchMode &&

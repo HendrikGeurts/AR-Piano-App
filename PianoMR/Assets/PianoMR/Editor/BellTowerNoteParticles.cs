@@ -19,7 +19,7 @@ namespace PianoMR.EditorTools
         const string Root = "Assets/PianoMR/Environments/BellsOfMoscow";
         const string ThemePath = "Assets/PianoMR/Themes/Theme_BellTower.asset";
 
-        [MenuItem("PianoMR/Environments/Bell Tower: Build Note Particles")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Build Note Particles", false, 13)]
         public static void Build()
         {
             var shader = Shader.Find("PianoMR/NoteParticleGlow");
@@ -115,7 +115,7 @@ namespace PianoMR.EditorTools
                       "with that theme) and press keys to see them. Tune them on the prefab.");
         }
 
-        static ParticleSystem NewSystem(Transform parent, string name, int max)
+        internal static ParticleSystem NewSystem(Transform parent, string name, int max)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -138,7 +138,7 @@ namespace PianoMR.EditorTools
             return ps;
         }
 
-        static void Noise(ParticleSystem ps, float strength, float frequency, float scroll)
+        internal static void Noise(ParticleSystem ps, float strength, float frequency, float scroll)
         {
             var n = ps.noise;
             n.enabled = true;
@@ -151,7 +151,7 @@ namespace PianoMR.EditorTools
         }
 
         /// <summary>Colour over lifetime: alpha keys (time, alpha), tint going from one colour to another.</summary>
-        static void Fade(ParticleSystem ps, (float t, float a)[] alpha, Color from, Color to)
+        internal static void Fade(ParticleSystem ps, (float t, float a)[] alpha, Color from, Color to)
         {
             var c = ps.colorOverLifetime;
             c.enabled = true;
@@ -162,7 +162,7 @@ namespace PianoMR.EditorTools
             c.color = g;
         }
 
-        static ParticleSystemRenderer Renderer(ParticleSystem ps, Material material, bool twinkle)
+        internal static ParticleSystemRenderer Renderer(ParticleSystem ps, Material material, bool twinkle)
         {
             var r = ps.GetComponent<ParticleSystemRenderer>();
             r.renderMode = ParticleSystemRenderMode.Billboard;
@@ -183,7 +183,7 @@ namespace PianoMR.EditorTools
             return r;
         }
 
-        static Material MakeMaterial(string path, Shader shader, Texture2D tex, float intensity, float twinkle)
+        internal static Material MakeMaterial(string path, Shader shader, Texture2D tex, float intensity, float twinkle)
         {
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
@@ -203,14 +203,14 @@ namespace PianoMR.EditorTools
 
         // ---- textures: greyscale (red channel used), black at the borders
 
-        static float GlowPixel(float u, float v)
+        internal static float GlowPixel(float u, float v)
         {
             float dx = u * 2f - 1f, dy = v * 2f - 1f, r2 = dx * dx + dy * dy;
             float edge = Mathf.Clamp01(1f - Mathf.Sqrt(r2));
             return Mathf.Clamp01(Mathf.Exp(-r2 / 0.06f) * 0.75f + Mathf.Exp(-r2 / 0.3f) * 0.35f) * edge * edge;
         }
 
-        static float StarPixel(float u, float v)
+        internal static float StarPixel(float u, float v)
         {
             float dx = Mathf.Abs(u * 2f - 1f), dy = Mathf.Abs(v * 2f - 1f), r2 = dx * dx + dy * dy;
             float edge = Mathf.Clamp01(1f - Mathf.Sqrt(r2));
@@ -238,7 +238,7 @@ namespace PianoMR.EditorTools
             return Mathf.Clamp01((band * 0.45f + strands) * smoke) * ends * sides;
         }
 
-        static Texture2D MakeTexture(string path, int w, int h, System.Func<float, float, float> pixel)
+        internal static Texture2D MakeTexture(string path, int w, int h, System.Func<float, float, float> pixel)
         {
             if (!File.Exists(path))
             {

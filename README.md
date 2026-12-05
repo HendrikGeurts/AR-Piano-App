@@ -81,7 +81,7 @@ The button shows the theme's `displayName`.
 `Assets/PianoMR/Environments/Default/Env_Default.unity`, listed as **Default**: a plain, calm
 world (soft sky, a floor that fades into haze, one sun, a low round platform) with a simple
 satin-black digital-piano case around the keys. Behind the keys is a flat deck just below key
-height, and the flat note bars (level with the keys) slide out over it into the distance. **PianoMR → Build Default Environment**
+height, and the flat note bars (level with the keys) slide out over it into the distance. **PianoMR → Environments → Default → Build Default Environment**
 (re)builds it and points `Theme_Default` at it; it asks before overwriting your edits.
 
 ## Calibration scene

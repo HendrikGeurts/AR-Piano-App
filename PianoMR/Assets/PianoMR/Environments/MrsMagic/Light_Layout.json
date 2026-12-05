@@ -1,0 +1,27 @@
+{
+  "_about": "Mrs Magic step 7: the light. Editor/MrsMagicLight.cs (menu Mrs Magic > Light) sets the sun, the ambient light (three colours: sky, horizon, ground), the haze (Unity's fog, exponential: about 1 - exp(-fogDensity x meters) of the fog colour; the grass, weeds and flowers turn it towards hazeSunColor where you look towards the sun) and the grass shader's light on M_MM_Grass, then regenerates the scene's lighting (reflections and ambient) and renders previews. Colours 0-1 as in Unity's colour pickers. The grass colours themselves (root, tip) are the ones the user liked and stay.",
+  "sunEuler": [2, 193, 0],
+  "sunColor": [1.0, 0.66, 0.44],
+  "sunIntensity": 2.0,
+  "sunShadowStrength": 0.85,
+  "ambientSky": [0.66, 0.52, 0.66],
+  "ambientEquator": [0.76, 0.54, 0.52],
+  "ambientGround": [0.3, 0.26, 0.26],
+  "fogDensity": 0.012,
+  "fogColor": [0.9, 0.62, 0.6],
+  "grass": {
+    "_about": "The PianoMR/Grass shader's light: ambient (share of the ambient light), wrap (how far round the light reaches), translucency (sun shining through, strongest looking into the sun; transPower = how tightly round the sun; transRoot = how much of it at the root compared with the tip), transTint (its colour), rootDark (darker low in the grass), rim (golden edges where parts turn edge-on, rimPower = how thin), hazeSun (how far the haze turns hazeSunColor towards the sun, hazeSunPower = how tightly round it).",
+    "ambient": 0.6,
+    "wrap": 0.5,
+    "translucency": 2.2,
+    "transPower": 5,
+    "transRoot": 0.05,
+    "transTint": [1.0, 0.72, 0.38],
+    "rootDark": 0.45,
+    "rim": 0.7,
+    "rimPower": 3,
+    "hazeSun": 0.6,
+    "hazeSunColor": [1.0, 0.7, 0.5],
+    "hazeSunPower": 3
+  }
+}

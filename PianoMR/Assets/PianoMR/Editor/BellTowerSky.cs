@@ -35,7 +35,7 @@ namespace PianoMR.EditorTools
         const float SunIntensity = 0.3f;
         static readonly Color Ambient = new Color(0.145f, 0.157f, 0.25f); // #252840
 
-        [MenuItem("PianoMR/Environments/Bell Tower: Apply Sky and Fog")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Apply Sky and Fog", false, 2)]
         public static void Apply()
         {
             if (!BellTowerBlockout.OpenScene(out var scene, out var env)) return;

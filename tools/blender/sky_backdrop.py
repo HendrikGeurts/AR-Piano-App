@@ -1,17 +1,19 @@
 """
-The view through the Bell Tower's arch: a painted backdrop (made by ChatGPT from the concept image) on a curved
-screen far behind the arch, plus a 360-degree sky made from the same painting for reflections and for anything
-outside the painting.
+A painted backdrop (made by ChatGPT from the concept image) on a curved screen far out round the player, plus a
+360-degree sky made from the same painting for reflections and for anything outside the painting. Made for the Bell
+Tower's arch (the defaults); other environments pass --env, --name and their framing (Mrs Magic: see its DESIGN.md).
 
 Run headless:
     "D:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup \
         --python tools/blender/sky_backdrop.py -- [--image <painting.png>] [--width-deg 70] [--horizon 0.35]
+        [--env BellsOfMoscow] [--name BellsOfMoscow] [--pano-width 2048] [--zenith-gain 0.7] [--ground-gain 0.55]
 
-Writes, in PianoMR/Assets/PianoMR/Environments/BellsOfMoscow/:
-    Backdrop/Backdrop_BellsOfMoscow.png   the painting as is (Unity: Bell Tower: Place Sky Backdrop puts it on a
+Writes, in PianoMR/Assets/PianoMR/Environments/<env>/:
+    Backdrop/Backdrop_<name>.png   the painting as is (Unity: PianoMR > Environments > Bell Tower > Place Sky Backdrop puts it on a
                                            cylinder round the player's eye, --width-deg wide, its horizon line at
                                            eye height)
-    Sky/Sky_Backdrop360.png               2048 x 1024 equirectangular sky for Skybox/Panoramic at rotation 0: the
+    Backdrop/Backdrop_Layout.json         the framing (and the haze colour), read by the Unity menu
+    Sky/Sky_Backdrop360.png               2048 x 1024 (--pano-width) equirectangular sky for Skybox/Panoramic at rotation 0: the
                                            painting exactly where the backdrop shows it (so the two meet without a
                                            seam), mirrored round the rest of the circle, fading to a dark zenith above
                                            and dark ground haze below.
@@ -30,7 +32,6 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-ENV = os.path.join(REPO, "PianoMR", "Assets", "PianoMR", "Environments", "BellsOfMoscow")
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ap = argparse.ArgumentParser()
@@ -43,7 +44,16 @@ ap.add_argument("--width-deg", type=float, default=70.0, help="How wide the back
 ap.add_argument("--yaw-deg", type=float, default=0.0, help="Where the painting's centre is, degrees right of ahead.")
 ap.add_argument("--horizon-deg", type=float, default=0.0, help="Where its horizon appears, degrees above eye level.")
 ap.add_argument("--horizon", type=float, default=0.35, help="Height of the painting's horizon, from its bottom (0-1).")
+ap.add_argument("--env", default="BellsOfMoscow", help="Folder under PianoMR/Assets/PianoMR/Environments.")
+ap.add_argument("--name", default="BellsOfMoscow", help="The painting is copied to Backdrop/Backdrop_<name>.png.")
+ap.add_argument("--out-dir", default=None, help="Write here instead of the environment's folder (for tests).")
+ap.add_argument("--pano-width", type=int, default=2048, help="Width of the 360 sky (height = half).")
+ap.add_argument("--zenith-gain", type=float, default=0.7, help="Brightness of the sky straight up, x the painting's top.")
+ap.add_argument("--ground-gain", type=float, default=0.55, help="Brightness straight down, x the painting's bottom.")
+ap.add_argument("--haze-x", type=float, nargs=2, default=(0.05, 0.60),
+                help="Where across the painting to measure the haze just above the horizon (0-1).")
 a = ap.parse_args(argv)
+ENV = a.out_dir or os.path.join(REPO, "PianoMR", "Assets", "PianoMR", "Environments", a.env)
 
 src = bpy.data.images.load(a.image)
 w, h = src.size
@@ -51,10 +61,9 @@ img = np.array(src.pixels[:], dtype=np.float32).reshape(h, w, 4)[..., :3]   # ro
 print(f"[backdrop] painting {w} x {h}")
 
 os.makedirs(os.path.join(ENV, "Backdrop"), exist_ok=True)
-shutil.copyfile(a.image, os.path.join(ENV, "Backdrop", "Backdrop_BellsOfMoscow.png"))
+os.makedirs(os.path.join(ENV, "Sky"), exist_ok=True)
+shutil.copyfile(a.image, os.path.join(ENV, "Backdrop", f"Backdrop_{a.name}.png"))
 import json
-with open(os.path.join(ENV, "Backdrop", "Backdrop_Layout.json"), "w") as f:     # Unity's Place Sky Backdrop reads it
-    json.dump({"widthDeg": a.width_deg, "yawDeg": a.yaw_deg, "horizonDeg": a.horizon_deg, "horizon": a.horizon}, f)
 
 
 def sample(x, y):
@@ -78,7 +87,7 @@ lam_bot = math.degrees(math.atan(t_h - a.horizon * theta * aspect))
 print(f"[backdrop] covers {a.yaw_deg - a.width_deg / 2:.0f} to {a.yaw_deg + a.width_deg / 2:.0f} deg across, "
       f"{lam_bot:.1f} to {lam_top:.1f} deg up")
 
-PW, PH = 2048, 1024
+PW, PH = a.pano_width, a.pano_width // 2
 u = (np.arange(PW) + 0.5) / PW
 v = (np.arange(PH) + 0.5) / PH
 U, V = np.meshgrid(u, v)                                             # row 0 = bottom
@@ -108,8 +117,8 @@ def band(rows):
 
 
 top_band = band(img[int(h * 0.94):]); bottom_band = band(img[:int(h * 0.06)])
-zenith = img[int(h * 0.92):].reshape(-1, 3).mean(0) * 0.7
-ground = img[:int(h * 0.10)].reshape(-1, 3).mean(0) * 0.55
+zenith = img[int(h * 0.92):].reshape(-1, 3).mean(0) * a.zenith_gain
+ground = img[:int(h * 0.10)].reshape(-1, 3).mean(0) * a.ground_gain
 xi = np.clip((x * w).astype(int), 0, w - 1)
 above, below = (lam > lam_top)[..., None], (lam < lam_bot)[..., None]
 up = sstep(lam_top, lam_top + 14, lam)[..., None]
@@ -123,7 +132,10 @@ pano.pixels.foreach_set(np.concatenate([np.clip(col, 0, 1), np.ones((PH, PW, 1))
 pano.filepath_raw = os.path.join(ENV, "Sky", "Sky_Backdrop360.png"); pano.file_format = "PNG"; pano.save()
 print("[backdrop] wrote", pano.filepath_raw)
 
-# the haze just above the far skyline, between the domes: the fog colour that matches the painting
-band = img[int(h * (a.horizon + 0.02)):int(h * (a.horizon + 0.07)), int(w * 0.05):int(w * 0.60)]
+# the haze just above the far skyline (Bell Tower: between the domes): the fog colour that matches the painting
+band = img[int(h * (a.horizon + 0.02)):int(h * (a.horizon + 0.07)), int(w * a.haze_x[0]):int(w * a.haze_x[1])]
 haze = band.reshape(-1, 3).mean(0)
 print("[backdrop] haze colour (sRGB) %.3f %.3f %.3f  #%02X%02X%02X" % (*haze, *(int(round(c * 255)) for c in haze)))
+with open(os.path.join(ENV, "Backdrop", "Backdrop_Layout.json"), "w") as f:     # Unity's Place Sky Backdrop reads it
+    json.dump({"widthDeg": a.width_deg, "yawDeg": a.yaw_deg, "horizonDeg": a.horizon_deg, "horizon": a.horizon,
+               "haze": [round(float(c), 4) for c in haze]}, f)

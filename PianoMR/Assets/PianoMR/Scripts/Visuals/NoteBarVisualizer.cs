@@ -14,7 +14,9 @@ namespace PianoMR
     /// A theme can add a halo (SongTheme.barGlowMaterial, e.g. PianoMR/NoteBarGlow), drawn on the
     /// mesh's second submesh: a ring around the bar's outline. And fake light on the floor
     /// (SongTheme.lightPoolMaterial, e.g. PianoMR/NoteBarLightPool): each bar has a child lying on the
-    /// floor that draws a widened copy of the bar there.
+    /// floor that draws a widened copy of the bar there. Or light on what stands below the bars
+    /// (SongTheme.barLightMapMaterial, e.g. PianoMR/NoteBarLightMap): a top-down map of the bars' light
+    /// (NoteBarLightMap), redrawn every frame, that shaders like PianoMR/Grass read.
     /// </summary>
     public class NoteBarVisualizer : MonoBehaviour
     {
@@ -51,8 +53,10 @@ namespace PianoMR
         {
             public Transform transform;
             public MeshRenderer renderer;
+            public MeshFilter filter;
             public MeshRenderer lightPool;
             public int note;
+            public Color color;
             public float near, far; // distances from the back edge of the keys
             public bool held;
         }
@@ -61,12 +65,14 @@ namespace PianoMR
         readonly Stack<Bar> _pool = new Stack<Bar>();
         readonly Bar[] _heldBars = new Bar[128];
         Transform _container;
-        Mesh _mesh, _poolMesh;
-        MaterialPropertyBlock _props;
+        Mesh _mesh, _poolMesh, _overlayMesh;
+        MaterialPropertyBlock _props, _mapProps;
+        bool _mapOn;
         bool _warnedNoTheme;
         Material _checkedMaterial;
         readonly Material[] _oneMaterial = new Material[1];
         readonly Material[] _twoMaterials = new Material[2];
+        readonly Material[] _threeMaterials = new Material[3];
         NoteParticles _particles, _particlesSource;
 
         static readonly int CornerRadiusId = Shader.PropertyToID("_CornerRadius");
@@ -82,6 +88,7 @@ namespace PianoMR
             _mesh = BuildRoundedBar(false);
             _poolMesh = BuildRoundedBar(true);
             _props = new MaterialPropertyBlock();
+            _mapProps = new MaterialPropertyBlock();
             _container = new GameObject("NoteBars").transform;
             _container.SetParent(keyboard.transform, false);
         }
@@ -116,20 +123,33 @@ namespace PianoMR
             bar.far = theme.initialLength;
             bar.held = true;
             Material body = theme.barMaterial != null ? theme.barMaterial : defaultBarMaterial;
-            if (theme.barGlowMaterial != null)
+            if (theme.barOverlayMaterial != null && theme.barGlowMaterial != null)
             {
+                // see-through bars: the body only marks the stencil, the overlay draws the glass after the world
+                if (_overlayMesh == null) _overlayMesh = BuildRoundedBar(false, true);
+                bar.filter.sharedMesh = _overlayMesh;
+                _threeMaterials[0] = body;
+                _threeMaterials[1] = theme.barGlowMaterial;
+                _threeMaterials[2] = theme.barOverlayMaterial;
+                bar.renderer.sharedMaterials = _threeMaterials;
+            }
+            else if (theme.barGlowMaterial != null)
+            {
+                bar.filter.sharedMesh = _mesh;
                 _twoMaterials[0] = body;
                 _twoMaterials[1] = theme.barGlowMaterial;
                 bar.renderer.sharedMaterials = _twoMaterials;
             }
             else
             {
+                bar.filter.sharedMesh = _mesh;
                 _oneMaterial[0] = body;
                 bar.renderer.sharedMaterials = _oneMaterial;
             }
             CheckShape(body);
             _props.Clear();
-            _props.SetColor(theme.colorProperty, theme.GetColor(note, velocity));
+            bar.color = theme.GetColor(note, velocity);
+            _props.SetColor(theme.colorProperty, bar.color);
             _props.SetFloat(CornerRadiusId, theme.cornerRadius);
             bar.renderer.SetPropertyBlock(_props);
             bool pool = theme.lightPoolMaterial != null;
@@ -214,6 +234,33 @@ namespace PianoMR
             }
         }
 
+        /// <summary>The bars' light map (SongTheme.barLightMapMaterial), after the bars have moved.</summary>
+        void LateUpdate()
+        {
+            bool map = theme != null && theme.barLightMapMaterial != null && !_hidden;
+            if (!map)
+            {
+                if (_mapOn) NoteBarLightMap.Off();
+                _mapOn = false;
+                return;
+            }
+            NoteBarLightMap.Begin(_container, keyboard.TotalWidth, theme.barLightMapLength);
+            foreach (Bar bar in _active)
+            {
+                if (bar.near > theme.barLightMapLength) continue;
+                _mapProps.SetColor(theme.colorProperty, bar.color);
+                _mapProps.SetFloat(CornerRadiusId, theme.cornerRadius);
+                NoteBarLightMap.Draw(_poolMesh, bar.transform.localToWorldMatrix, theme.barLightMapMaterial, _mapProps);
+            }
+            NoteBarLightMap.End();
+            _mapOn = true;
+        }
+
+        void OnDestroy()
+        {
+            if (_mapOn) NoteBarLightMap.Off();
+        }
+
         void Place(Bar bar)
         {
             bar.transform.localPosition = new Vector3(keyboard.KeyCenterX(bar.note), BarLift(bar.note), bar.near);
@@ -250,7 +297,7 @@ namespace PianoMR
             pool.shadowCastingMode = ShadowCastingMode.Off;
             pool.receiveShadows = false;
             poolGo.SetActive(false);
-            return new Bar { transform = go.transform, renderer = r, lightPool = pool };
+            return new Bar { transform = go.transform, renderer = r, filter = go.GetComponent<MeshFilter>(), lightPool = pool };
         }
 
         /// <summary>
@@ -269,8 +316,11 @@ namespace PianoMR
         ///
         /// With lightPool, one submesh instead: the top face and the ring together (a light pool shader
         /// pushes the ring out far and lights the whole area).
+        ///
+        /// With overlay, a third submesh: the top face once more, for SongTheme.barOverlayMaterial (a
+        /// see-through bar drawn after the world; the first material then only marks the stencil).
         /// </summary>
-        static Mesh BuildRoundedBar(bool lightPool)
+        public static Mesh BuildRoundedBar(bool lightPool, bool overlay = false)
         {
             var positions = new List<Vector3>();
             var anchors = new List<Vector2>();
@@ -331,11 +381,13 @@ namespace PianoMR
             foreach (var p in positions) uvs.Add(new Vector2(p.x + 0.5f, p.z));
 
             var tris = new List<int>();
+            var topTris = new List<int>();
             for (int i = 0; i < outline; i++)
             {
                 int a = 1 + i, b = 1 + (i + 1) % outline;
                 // Top face, seen from above, clockwise for Unity: centre, next, current.
                 tris.Add(0); tris.Add(b); tris.Add(a);
+                topTris.Add(0); topTris.Add(b); topTris.Add(a);
                 if (lightPool) continue;
                 // Bottom face, reversed.
                 tris.Add(count); tris.Add(count + a); tris.Add(count + b);
@@ -356,15 +408,17 @@ namespace PianoMR
                 ringTris.Clear();
             }
 
-            var mesh = new Mesh { name = lightPool ? "NoteBarLightPool" : "NoteBarRounded" };
+            overlay &= !lightPool;
+            var mesh = new Mesh { name = lightPool ? "NoteBarLightPool" : overlay ? "NoteBarRoundedOverlay" : "NoteBarRounded" };
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
             mesh.SetUVs(1, anchors);
             mesh.SetUVs(2, dirs);
             mesh.SetUVs(3, ringFlags);
-            mesh.subMeshCount = lightPool ? 1 : 2;
+            mesh.subMeshCount = lightPool ? 1 : overlay ? 3 : 2;
             mesh.SetTriangles(tris, 0);
+            if (overlay) mesh.SetTriangles(topTris, 2);
             if (!lightPool) mesh.SetTriangles(ringTris, 1);
             // The shader moves vertices out to the real outline and the halo past the unit rectangle
             // (most on short or narrow bars), so give culling room around it. A light pool spreads

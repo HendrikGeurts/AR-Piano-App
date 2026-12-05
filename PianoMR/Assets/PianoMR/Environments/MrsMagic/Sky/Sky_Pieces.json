@@ -1,0 +1,34 @@
+{
+  "folder": "D:/PianoMR Assets/MrsMagic",
+  "pieces": [
+    {
+      "file": "sky_painting.png",
+      "left": -55.0,
+      "widthDeg": 110.0,
+      "horizonRow": 575.0
+    },
+    {
+      "file": "sky_right.png",
+      "left": 20.5,
+      "widthDeg": 110.0,
+      "horizonRow": 574.0
+    },
+    {
+      "file": "sky_behind.png",
+      "left": 114.5,
+      "widthDeg": 111.1,
+      "horizonRow": 528.0
+    },
+    {
+      "file": "sky_left.png",
+      "left": -150.2,
+      "widthDeg": 118.8,
+      "horizonRow": 520.0
+    }
+  ],
+  "haze": [
+    0.9459,
+    0.5481,
+    0.4487
+  ]
+}

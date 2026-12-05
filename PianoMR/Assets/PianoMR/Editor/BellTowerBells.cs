@@ -23,7 +23,7 @@ namespace PianoMR.EditorTools
             ("Bell_Right", new Vector3(1.75f, 1.45f, 4.0f), 0.5f),
         };
 
-        [MenuItem("PianoMR/Environments/Bell Tower: Place Bells")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Place Bells", false, 4)]
         public static void Place()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
@@ -96,7 +96,7 @@ namespace PianoMR.EditorTools
         /// BellsOfMoscow/Textures/Lantern, puts a warm point light at each candle flame and switches off the blockout's
         /// stand-ins. The lights are realtime for now; step 6 (lighting) decides what gets baked.
         /// </summary>
-        [MenuItem("PianoMR/Environments/Bell Tower: Place Lanterns and Ropes")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Place Lanterns and Ropes", false, 6)]
         public static void PlaceLanternsAndRopes()
         {
             var lanternModel = AssetDatabase.LoadAssetAtPath<GameObject>(LanternPath);
@@ -216,7 +216,7 @@ namespace PianoMR.EditorTools
         /// verdigris in the recesses, a worn bright lip, dark inside. Builds M_BoM_Bronze (rebuilt each run) and puts it
         /// on the "Bell" part of every bell under World/Bells, and the same baked bronze (M_BoM_ClapperBronze) on the clappers.
         /// </summary>
-        [MenuItem("PianoMR/Environments/Bell Tower: Apply Bronze to Bells")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Apply Bronze to Bells", false, 5)]
         public static void ApplyBronze()
         {
             if (!BellTowerBlockout.OpenScene(out var scene, out var env)) return;
@@ -248,7 +248,7 @@ namespace PianoMR.EditorTools
         /// fibre streaks, grime and a few frost crystals, following the strands (the rope's UVs run along them).
         /// Rebuilds M_BoM_Rope and puts it on every rope under World/Bells.
         /// </summary>
-        [MenuItem("PianoMR/Environments/Bell Tower: Apply Rope Texture")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Apply Rope Texture", false, 7)]
         public static void ApplyRopeTexture()
         {
             if (!BellTowerBlockout.OpenScene(out var scene, out var env)) return;
@@ -288,7 +288,7 @@ namespace PianoMR.EditorTools
         /// tiling 1, since the blocks' UVs are already in real size (2 m per texture tile). The snow uses M_BoM_Snowpack
         /// (Place Snow makes it), the arch's icicles M_BoM_Ice. Switches off the blockout's flat block above the opening (Front_Lintel).
         /// </summary>
-        [MenuItem("PianoMR/Environments/Bell Tower: Place Stonework")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Place Stonework", false, 8)]
         public static void PlaceStonework()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(StoneworkPath);
@@ -299,7 +299,7 @@ namespace PianoMR.EditorTools
             var snow = AssetDatabase.LoadAssetAtPath<Material>(mats + "/M_BoM_Snowpack.mat");
             var ice = AssetDatabase.LoadAssetAtPath<Material>(mats + "/M_BoM_Ice.mat");
             if (snow == null || ice == null)
-            { Debug.LogError("[PianoMR] M_BoM_Snowpack / M_BoM_Ice not found. Run Bell Tower: Place Snow first."); return; }
+            { Debug.LogError("[PianoMR] M_BoM_Snowpack / M_BoM_Ice not found. Run PianoMR > Environments > Bell Tower > Place Snow first."); return; }
             var wall = AssetDatabase.LoadAssetAtPath<Material>(mats + "/M_BoM_Wall.mat")
                        ?? AssetDatabase.LoadAssetAtPath<Material>(mats + "/M_BoM_Floor.mat");
             if (wall == null) { Debug.LogError("[PianoMR] M_BoM_Wall (or M_BoM_Floor) not found in " + mats); return; }
@@ -339,7 +339,7 @@ namespace PianoMR.EditorTools
         /// M_BoM_SnowWallOverlay: their alpha paints soft-edged patches; they sit behind the passthrough cutout, whose
         /// depth keeps them off the real keys and hands.
         /// </summary>
-        [MenuItem("PianoMR/Environments/Bell Tower: Place Snow")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Place Snow", false, 9)]
         public static void PlaceSnow()
         {
             var drifts = AssetDatabase.LoadAssetAtPath<GameObject>(DriftsPath);

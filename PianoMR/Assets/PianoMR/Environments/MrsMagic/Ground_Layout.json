@@ -1,0 +1,46 @@
+{
+  "_about": "Mrs Magic step 5 part 1: the meadow ground. tools/blender/meadow_ground.py builds the terrain (Models/MrsMagic_Meadow.fbx) and its textures (Ground/) from this and Blockout_Layout.json's 'ground' (the summit shape, kept as it is so nothing near the piano moves); Editor/MrsMagicGround.cs places them. Unity world space, meters, origin under the middle of the keys, +Z ahead. Past the summit's edge (s = startS) the mountain's flanks run down through the cloud sea: their slope (rise over run) eases from the summit's own steepness at the edge to slopeTop over easeTop meters, then to slopeLow over lowOver meters from lowFrom on; ridges and gullies run down them, deeper further down, and buttresses (lobes) make some sides fall faster than others. The mesh stops at depth meters out (about bottom), with a skirt straight down, so no edge or floor shows under the clouds.",
+  "flanks": {
+    "startS": 12.0,
+    "slopeTop": 1.25,
+    "easeTop": 15.0,
+    "slopeLow": 0.8,
+    "lowFrom": 40.0,
+    "lowOver": 100.0,
+    "depth": 180.0,
+    "skirt": -600.0,
+    "ridgeDepth": 0.3,
+    "ridgeMax": 26.0,
+    "ridgeAcross": 14.0,
+    "ridgeAlong": 45.0,
+    "rough": 0.035,
+    "roughScale": 7.0,
+    "lobes": 0.35,
+    "seed": 11
+  },
+  "mesh": {
+    "_about": "Rings round the summit: every innerStep (in summit distance s) up to the edge, then from outerStep growing by outerGrowth up to outerMax meters apart; segments round.",
+    "segments": 360,
+    "innerStep": 0.15,
+    "outerStep": 0.3,
+    "outerGrowth": 1.06,
+    "outerMax": 4.0
+  },
+  "texture": {
+    "_about": "One painted texture over the whole mountain (top-down, extent meters square, centred on the summit) for the big patches and grass to rock; a fine tiled grass detail (detailTile meters) on top of it. Colours sRGB 0-255. Grass where the slope is under grassSlope degrees, rock over rockSlope, ragged between.",
+    "size": 4096,
+    "extent": 400.0,
+    "detailSize": 1024,
+    "detailTile": 1.6,
+    "grass": [88, 118, 42],
+    "grassGolden": [128, 130, 50],
+    "grassDeep": [52, 84, 30],
+    "earth": [112, 88, 64],
+    "rock": [134, 118, 114],
+    "rockDark": [92, 80, 82],
+    "grassSlope": 48.0,
+    "rockSlope": 62.0,
+    "patchScale": 9.0,
+    "seed": 5
+  }
+}

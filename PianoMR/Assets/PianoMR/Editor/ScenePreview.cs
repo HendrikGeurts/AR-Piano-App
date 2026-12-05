@@ -18,7 +18,7 @@ namespace PianoMR.EditorTools
     {
         const int Size = 1200;
 
-        [MenuItem("PianoMR/Environments/Render Clair de Lune Previews")]
+        [MenuItem("PianoMR/Environments/Clair de Lune/Render Previews", false, 2)]
         public static void RenderClairDeLune() =>
             Render("Assets/PianoMR/Environments/ClairDeLune/Env_ClairDeLune.unity",
                 "Assets/PianoMR/Themes/Theme_ClairDeLune.asset", "clairdelune");

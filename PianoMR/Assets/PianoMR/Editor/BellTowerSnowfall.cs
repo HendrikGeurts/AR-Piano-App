@@ -23,7 +23,7 @@ namespace PianoMR.EditorTools
     {
         const string FlakePath = "Textures/Snow/Flake.png";
 
-        [MenuItem("PianoMR/Environments/Bell Tower: Place Falling Snow")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Place Falling Snow", false, 11)]
         public static void Place()
         {
             if (!BellTowerBlockout.OpenScene(out var scene, out var env)) return;

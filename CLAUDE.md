@@ -22,8 +22,17 @@ video = a new environment scene + SongTheme. README.md has the architecture and 
   model's bounds to the Editor log, which shows whether the axes came through right. Unity turns Blender
   (x, y, z) into (-x, z, -y), so scripts turn a mesh half round about Z before export. The piano frame is
   `tools/blender/piano_frame.py`, sized for the user's Korg B2.
+- C: has almost no free space: run Blender bakes/renders with `TEMP` and `TMP` set to `D:/blender_tmp`, or Cycles'
+  tile files fail to write and the bake comes out broken.
 - `PianoMR/Assets/PianoMR/Editor/PianoMRSetup.cs` regenerates Core.unity, Env_Template.unity, materials and
   Theme_Default; it overwrites those two scenes, so don't rerun it once the user has edited them.
+
+## New song environments
+Follow `ENVIRONMENT-WORKFLOW.md`: step 1 is always ChatGPT concept-image prompts (one idea per prompt, starting with
+its framing block) until the user picks one; log every attempt in the song's `DESIGN.md`. After that, one build step
+per turn: Claude builds it, renders recording-angle previews, then stops for the user's review.
+Editor menus for an environment go in its own submenu, `[MenuItem("PianoMR/Environments/<Name>/<Action>", false, <n>)]`,
+with `<n>` numbering the items in build order.
 
 ## Conventions
 - Keyboard local space: origin = front-left corner of the lowest key's top surface, +X along the keys,
@@ -46,5 +55,10 @@ Compile headless (the user must close the Unity editor first, or the project is 
 ```
 "/d/Program Files/Unity/Hub/Editor/6000.2.8f1/Editor/Unity.exe" -batchmode -quit -projectPath "D:/Projects/AR piano app/PianoMR" -logFile <scratchpad>/compile.log
 ```
-then grep the log for `error CS`. On-device behaviour (MIDI over USB, hand tracking, passthrough
+then grep the log for `error CS`.
+While the user has the editor open, use the bridge instead (Editor/AgentBridge.cs, tools/unity_bridge.py): it runs
+a menu item or static method in the open editor and prints what was logged, e.g.
+`python tools/unity_bridge.py --refresh --menu "PianoMR/Environments/Mrs Magic/Grass"` (`--refresh` imports and
+recompiles changed files first and reports compile errors; `--ping` checks it's there). Unity does less in the
+background: if a request isn't picked up, ask the user to bring the editor to the front. On-device behaviour (MIDI over USB, hand tracking, passthrough
 alpha) can only be checked by the user in the headset, so say so rather than claiming it works.

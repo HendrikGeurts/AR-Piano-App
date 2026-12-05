@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_MM_NoteBarGlass
+  m_Shader: {fileID: 4800000, guid: 4667886472ff7c14ca4a81afccb41a54, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _AnimSpeed: 1
+    - _Body: 0.22
+    - _Brightness: 1
+    - _Cap: 1.2
+    - _CapLength: 0.008
+    - _CornerRadius: 0.004
+    - _Hot: 3
+    - _HotLength: 0.08
+    - _Opacity: 0.07
+    - _Rim: 1.6
+    - _RimWidth: 0.0013
+    - _Shimmer: 0.15
+    - _WarmLength: 0.45
+    m_Colors:
+    - _BaseColor: {r: 0.95, g: 0.52, b: 0.8, a: 1}
+    - _CoreColor: {r: 1, g: 0.93, b: 0.82, a: 1}
+    - _FarColor: {r: 0.62, g: 0.5, b: 0.98, a: 1}
+    - _GoldColor: {r: 1, g: 0.7, b: 0.38, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Debug = UnityEngine.Debug;
 
@@ -18,6 +19,8 @@ namespace PianoMR
         public string midiPath = "";
         public string videoPath = "";
         public string themePath = "";
+        [Tooltip("Render the take in another environment: a SongTheme asset path; empty = the one it was played in.")]
+        public string environmentOverride = "";
         public string ffmpegPath = "";
         public bool render;
 
@@ -86,11 +89,56 @@ namespace PianoMR
             go.AddComponent<TakeReplay>().settings = s;
         }
 
-        void Awake() => Current = this;
+        public const string PcPipelinePath = "Assets/Settings/PC_RPAsset.asset";
+        /// <summary>Set while a replay has swapped the current quality level's pipeline: "level|asset path" of
+        /// what to put back (TakeReplayPipelineGuard does it if Play mode ended without OnDestroy).</summary>
+        public const string PipelineBeforeKey = "PianoMR.Replay.PipelineBefore";
+        RenderPipelineAsset _pipelineBefore;
+        bool _pipelineSwapped;
+
+        void Awake()
+        {
+            Current = this;
+            UsePcPipeline("start");
+        }
+
+        /// <summary>
+        /// Render with the PC pipeline (PC_RPAsset / PC_Renderer): full resolution, soft shadows, ambient occlusion
+        /// and the volumetric clouds, which the Quest's Mobile pipeline doesn't have. While the platform is Android,
+        /// Play mode only has the Mobile quality level (the PC level is excluded from Android), so instead of
+        /// switching levels this swaps the Mobile level's pipeline asset for the PC one until the replay ends.
+        /// Checked every frame, as Unity may pick the level again while Play mode starts.
+        /// </summary>
+        void UsePcPipeline(string when)
+        {
+            var pc = UnityEditor.AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(PcPipelinePath);
+            if (pc == null || QualitySettings.renderPipeline == pc) return;
+            if (!_pipelineSwapped)
+            {
+                _pipelineBefore = QualitySettings.renderPipeline;
+                _pipelineSwapped = true;
+                UnityEditor.EditorPrefs.SetString(PipelineBeforeKey,
+                    QualitySettings.GetQualityLevel() + "|" + UnityEditor.AssetDatabase.GetAssetPath(_pipelineBefore));
+            }
+            QualitySettings.renderPipeline = pc;
+            Debug.Log($"[TakeReplay] Rendering with {pc.name} at {when} (quality level {QualitySettings.names[QualitySettings.GetQualityLevel()]} " +
+                      $"had {(_pipelineBefore != null ? _pipelineBefore.name : "none")}; put back when the replay ends).");
+        }
+
+        void RestorePipeline()
+        {
+            if (!_pipelineSwapped) return;
+            QualitySettings.renderPipeline = _pipelineBefore;
+            _pipelineSwapped = false;
+            UnityEditor.EditorPrefs.DeleteKey(PipelineBeforeKey);
+        }
 
         void OnDestroy()
         {
             if (Current == this) Current = null;
+            RestorePipeline();
+            VolumetricCloudsURP.TimeOverride = -1f;
+            EnvironmentClock.Override = -1f;
             CloseFfmpeg(false);
             UnityEngine.Time.captureDeltaTime = 0f;
             if (_rt != null) _rt.Release();
@@ -119,6 +167,7 @@ namespace PianoMR
             while (FindAnyObjectByType<EnvironmentRoot>() == null && waited < 10f) { waited += UnityEngine.Time.unscaledDeltaTime; yield return null; }
             yield return null;
             yield return null;
+            UsePcPipeline("set-up");
             if (!SetUpScene()) yield break;
 
             if (settings.render)
@@ -190,6 +239,7 @@ namespace PianoMR
 
         void Update()
         {
+            UsePcPipeline($"frame {UnityEngine.Time.frameCount}");
             if (_ready && !_finished) Step();
         }
 
@@ -211,6 +261,11 @@ namespace PianoMR
                 _frame = (int)(_clock * _take.videoFps);
                 if (_frame >= count) { _clock = 0; _frame = 0; }
             }
+
+            // The clouds' clock (volumetric clouds' wind) follows the clip, so a frame always looks the same.
+            VolumetricCloudsURP.TimeOverride = (float)ClipTime;
+            EnvironmentClock.Override = (float)ClipTime;   // and the environment's (grass in the wind)
+            EnvironmentClock.Push();
 
             var row = _take.sync[_frame];
             PlayMidiUpTo(row.time + settings.midiOffsetMs * 0.001);

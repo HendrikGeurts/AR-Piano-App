@@ -26,6 +26,10 @@ namespace PianoMR
         [Tooltip("Optional halo drawn around every bar, as a second material on the bar mesh's halo ring " +
                  "(e.g. the PianoMR/NoteBarGlow shader). Empty = no halo.")]
         public Material barGlowMaterial;
+        [Tooltip("Optional see-through bar (glass), drawn on the bar's shape after the world (e.g. PianoMR/NoteBarGlass). " +
+                 "Needs a halo material. The bar material then only marks the bars for the passthrough cutout " +
+                 "(e.g. PianoMR/NoteBarStencil), so the cutout never hides them.")]
+        public Material barOverlayMaterial;
         [Tooltip("Colour property of the bar shader (_BaseColor for URP shaders).")]
         public string colorProperty = "_BaseColor";
         [Tooltip("The one colour every bar has (no left/right hand split).")]
@@ -42,6 +46,12 @@ namespace PianoMR
         public Material lightPoolMaterial;
         [Tooltip("Height of the environment's floor in keyboard space (meters, below the key tops = negative).")]
         public float lightPoolFloorHeight = -0.74f;
+        [Tooltip("Optional light the bars throw on things below them whose shader reads it (PianoMR/Grass: a meadow's " +
+                 "grass and flowers): a small top-down map of the bars' light (NoteBarLightMap), drawn every frame with " +
+                 "this material (e.g. PianoMR/NoteBarLightMap).")]
+        public Material barLightMapMaterial;
+        [Tooltip("How far ahead of the keys the bar light map reaches (meters).")]
+        public float barLightMapLength = 12f;
 
         [Header("Note bar motion (meters, meters per second)")]
         [Tooltip("How fast the flat bars slide away from the keys.")]

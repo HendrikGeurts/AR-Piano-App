@@ -17,7 +17,7 @@ namespace PianoMR.EditorTools
         const string ModelPath = "Assets/PianoMR/Models/BellTower_PianoCase.fbx";
         const string Script = "tools/blender/bell_tower_piano.py --export";
 
-        [MenuItem("PianoMR/Environments/Bell Tower: Place Piano Case")]
+        [MenuItem("PianoMR/Environments/Bell Tower/Place Piano Case", false, 12)]
         public static void Place()
         {
             if (!BellTowerBlockout.OpenScene(out var scene, out var env)) return;

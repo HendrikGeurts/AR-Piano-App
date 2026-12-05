@@ -35,6 +35,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PianoMR/Environments/BellsOfMoscow/Env_BellTower.unity
     guid: 9ba1bd8136bce5d4fb7d2c1f48b7b630
+  - enabled: 1
+    path: Assets/PianoMR/Environments/MrsMagic/Env_MrsMagic.unity
+    guid: 4e08a323a8f9e124d96fa29d4c7a7be8
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 4c339656dc0792e4682f7a2ce6ba5402, type: 2}

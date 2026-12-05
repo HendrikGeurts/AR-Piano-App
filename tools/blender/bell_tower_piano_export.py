@@ -1,5 +1,6 @@
 """
-Bake-and-export stage of bell_tower_piano.py (run by it with --export; it shares that script's globals):
+Bake-and-export stage of bell_tower_piano.py and mrs_magic_piano.py (run by them with --export; it shares the
+script's globals; EXPORT_ENV, EXPORT_FBX, EXPORT_MATERIAL, EXPORT_PREVIEWS name the outputs, Bell Tower's by default):
 joins the case into one mesh, lays out one UV atlas, bakes the look into one URP texture set in
 Environments/BellsOfMoscow/Textures/PianoCase (BaseColor, Normal, MetSmooth = R metallic + A smoothness, AO), renders
 the baked result from the seat and 3/4 (previews/*_baked.png) and exports Models/BellTower_PianoCase.fbx.
@@ -56,9 +57,12 @@ def run(g):
     """g: bell_tower_piano.py's globals (parts, prev_col, cams, scene, args a, ...)."""
     a, scene, parts, prev_col, cams = g["a"], g["scene"], g["parts"], g["prev_col"], g["cams"]
     repo = os.path.dirname(os.path.dirname(g["HERE"]))
-    tex_dir = os.path.join(repo, "PianoMR", "Assets", "PianoMR", "Environments", "BellsOfMoscow", "Textures",
-                           "PianoCase")
-    fbx_out = os.path.join(repo, "PianoMR", "Assets", "PianoMR", "Models", "BellTower_PianoCase.fbx")
+    # another case script (mrs_magic_piano.py) names its own outputs in these globals
+    env_dir = g.get("EXPORT_ENV", "BellsOfMoscow")
+    tex_dir = os.path.join(repo, "PianoMR", "Assets", "PianoMR", "Environments", env_dir, "Textures", "PianoCase")
+    fbx_out = os.path.join(repo, "PianoMR", "Assets", "PianoMR", "Models", g.get("EXPORT_FBX", "BellTower_PianoCase.fbx"))
+    baked_name = g.get("EXPORT_MATERIAL", "M_BoM_PianoCase")
+    baked_previews = g.get("EXPORT_PREVIEWS", ("bells_piano_seat", "bells_piano_34"))
     for ob in parts:
         ob.hide_render = False
 
@@ -76,6 +80,10 @@ def run(g):
         ob.hide_render = True
         ob.hide_set(True)
     prev_col.hide_render = True
+    # the collection flag alone doesn't keep its objects out of a bake: the reference keys darkened the key bed's AO
+    preview_objs = [ob for ob in prev_col.all_objects if not ob.hide_render]
+    for ob in preview_objs:
+        ob.hide_render = True
 
     # one UV layout for the whole case: even texel density, the faces looking down (never seen) at a quarter
     me = case.data
@@ -166,12 +174,12 @@ def run(g):
     save_png_rgba(os.path.join(tex_dir, "PianoCase_MetSmooth.png"),
                   np.stack([met, np.zeros_like(met), np.zeros_like(met), 1 - rough], -1))
     scene.world.light_settings.distance = 0.08
-    ao = pixels(bake("AO", "AO", S // 2, 48, True))[..., 0]
+    ao = pixels(bake("AO", "AO", S // 2, g.get("EXPORT_AO_SAMPLES", 48), True))[..., 0]
     save_png_rgba(os.path.join(tex_dir, "PianoCase_AO.png"), np.stack([ao, ao, ao, np.ones_like(ao)], -1))
     print("[bells_piano] textures in", tex_dir)
 
     # check the bake: the joined case with only the baked textures, rendered from the seat and 3/4
-    baked = bpy.data.materials.new("M_BoM_PianoCase")
+    baked = bpy.data.materials.new(baked_name)
     baked.use_nodes = True
     nt = baked.node_tree
     bsdf = nt.nodes["Principled BSDF"]
@@ -209,9 +217,11 @@ def run(g):
         poly.material_index = 0
 
     prev_col.hide_render = False
+    for ob in preview_objs:
+        ob.hide_render = False
     engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
     scene.render.engine = next(e for e in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "CYCLES") if e in engines)
-    for name in ("bells_piano_seat", "bells_piano_34"):
+    for name in baked_previews:
         scene.camera = cams[name]
         scene.render.resolution_x, scene.render.resolution_y = (1200, 1200) if name.endswith("seat") else (1440, 1000)
         scene.render.filepath = os.path.join(a.previews, name + "_baked.png")

@@ -20,7 +20,8 @@ namespace PianoMR.EditorTools
 
         ReplaySettings _settings;
         Vector2 _scroll;
-        string _takeInfo = "", _syncInfo = "";
+        string _takeInfo = "", _syncInfo = "", _recordedTheme = "";
+        string[] _themePaths = new string[0], _themeNames = new string[0];
         MessageType _syncType = MessageType.None;
 
         [MenuItem("PianoMR/Render Take")]
@@ -30,9 +31,46 @@ namespace PianoMR.EditorTools
         {
             _settings = JsonUtility.FromJson<ReplaySettings>(EditorPrefs.GetString(TakeReplay.SettingsKey, "{}")) ?? new ReplaySettings();
             ReadTake();
+            FindThemes();
         }
 
+        void OnFocus() => FindThemes();
+
         void OnInspectorUpdate() => Repaint();
+
+        /// <summary>Every SongTheme in the project, i.e. every environment a take can be rendered in.</summary>
+        void FindThemes()
+        {
+            var paths = new System.Collections.Generic.List<string>();
+            var names = new System.Collections.Generic.List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:SongTheme"))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var theme = AssetDatabase.LoadAssetAtPath<SongTheme>(path);
+                if (theme == null) continue;
+                paths.Add(path);
+                names.Add($"{theme.DisplayName} ({theme.environmentScene})");
+            }
+            _themePaths = paths.ToArray();
+            _themeNames = names.ToArray();
+        }
+
+        /// <summary>The environment picker: the one the take was played in, or any other SongTheme.</summary>
+        void EnvironmentField(ReplaySettings s)
+        {
+            var options = new string[_themeNames.Length + 1];
+            options[0] = string.IsNullOrEmpty(_recordedTheme) ? "As played" : $"As played ({_recordedTheme})";
+            System.Array.Copy(_themeNames, 0, options, 1, _themeNames.Length);
+            int index = string.IsNullOrEmpty(s.environmentOverride) ? 0 : System.Array.IndexOf(_themePaths, s.environmentOverride) + 1;
+            if (index < 0) index = 0;   // the chosen theme is gone: back to the one it was played in
+            int picked = EditorGUILayout.Popup(new GUIContent("Environment", "Render the take in another environment, e.g. " +
+                                               "to try a new one with an old take. The camera follows the keys, so it lines up anywhere."),
+                                               index, options);
+            s.environmentOverride = picked == 0 ? "" : _themePaths[picked - 1];
+            if (picked != 0)
+                EditorGUILayout.HelpBox("Rendering replaces this take's .virtual / .matte / .check clips: rename those first " +
+                                        "if you want to keep them.", MessageType.Warning);
+        }
 
         void OnGUI()
         {
@@ -60,6 +98,7 @@ namespace PianoMR.EditorTools
 
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField("3. Render", EditorStyles.boldLabel);
+                EnvironmentField(s);
                 s.crf = EditorGUILayout.IntSlider(new GUIContent("Quality (CRF)", "Lower = better and bigger. 16 is close to lossless for YouTube."), s.crf, 10, 28);
                 s.msaa = EditorGUILayout.IntPopup("Anti-aliasing", s.msaa, new[] { "Off", "2x", "4x", "8x" }, new[] { 1, 2, 4, 8 });
                 s.makeCheck = EditorGUILayout.Toggle(new GUIContent("Make a check video", "base.check.mp4: real and virtual mixed 50 / 50, to see that they line up."), s.makeCheck);
@@ -140,12 +179,13 @@ namespace PianoMR.EditorTools
 
         void ReadTake()
         {
-            _takeInfo = _syncInfo = "";
+            _takeInfo = _syncInfo = _recordedTheme = "";
             _syncType = MessageType.None;
             if (_settings == null || string.IsNullOrEmpty(_settings.midiPath)) return;
             try
             {
                 var take = TakeData.Load(_settings.midiPath);
+                _recordedTheme = take.info.theme;
                 _takeInfo = $"Take {take.info.take}, scene '{take.info.theme}', {take.Length:0.0} s, {take.midi.Count} MIDI events, " +
                             $"{take.rows.Count} app frames (left eye from {take.info.leftEyeSource}).";
                 if (take.HasSync)
@@ -191,13 +231,21 @@ namespace PianoMR.EditorTools
                 return;
             }
             s.themePath = "";
-            foreach (string guid in AssetDatabase.FindAssets("t:SongTheme"))
+            if (!string.IsNullOrEmpty(s.environmentOverride) && AssetDatabase.LoadAssetAtPath<SongTheme>(s.environmentOverride) != null)
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (Path.GetFileNameWithoutExtension(path) == take.info.theme) s.themePath = path;
+                s.themePath = s.environmentOverride;
+                Debug.Log($"[Render Take] Rendering in {Path.GetFileNameWithoutExtension(s.themePath)} instead of '{take.info.theme}'.");
             }
-            if (s.themePath == "")
-                Debug.LogWarning($"[Render Take] No SongTheme named '{take.info.theme}'; Core's own theme is used.");
+            else
+            {
+                foreach (string guid in AssetDatabase.FindAssets("t:SongTheme"))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (Path.GetFileNameWithoutExtension(path) == take.info.theme) s.themePath = path;
+                }
+                if (s.themePath == "")
+                    Debug.LogWarning($"[Render Take] No SongTheme named '{take.info.theme}'; Core's own theme is used.");
+            }
 
             s.render = render;
             Save(s);

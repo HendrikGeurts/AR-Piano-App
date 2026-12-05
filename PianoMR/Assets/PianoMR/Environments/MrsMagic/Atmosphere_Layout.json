@@ -1,0 +1,61 @@
+{
+  "_about": "Mrs Magic: the air over the meadow. Editor/MrsMagicAtmosphere.cs (menu Mrs Magic > Atmosphere) builds four things under World/Atmosphere, all moved by their shaders on the environment's clock (a frame of a take always looks the same): golden glows rising out of the meadow, petals drifting on the wind, drawn wind strokes, and a lens flare from the sun (PC renders only, not in the headset). Ranges are [min, max]; meters, seconds; colours are lists of r, g, b triples (0-1, linear, brighter than 1 allowed for the glows and flare). The wind's direction is the grass's (M_MM_Grass _WindDir).",
+  "seed": 5,
+  "glows": {
+    "_about": "Spawn points on the meadow within radius of 'centre' (x, z), densest round it (1/(1+(r/falloff)^2)), none in keepOut (x min, z min, x max, z max). Each rises 'rise' over 'period', 'size' = its radius, 'sway' sideways at its top.",
+    "count": 120,
+    "radius": 10.0,
+    "centre": [0.0, 2.5],
+    "falloff": 4.0,
+    "keepOut": [-0.9, -1.6, 0.9, 0.95],
+    "size": [0.04, 0.07],
+    "rise": [0.5, 1.5],
+    "period": [7.0, 13.0],
+    "sway": [0.05, 0.25],
+    "colors": [1.0, 0.62, 0.22, 1.0, 0.5, 0.15, 1.0, 0.75, 0.35],
+    "intensity": 1.5,
+    "disc": 0.7,
+    "halo": 0.6
+  },
+  "petals": {
+    "_about": "Each drifts along the wind through a box 'box' long (along the wind) and wide (across), centred on 'centre' (x, z), at 'height' above the ground, bobbing; none near the piano and the player (clear: x min, z min, x max, z max, below clearTop m). length = the petal's length.",
+    "count": 420,
+    "box": [18.0, 10.0],
+    "centre": [0.0, 4.5],
+    "height": [0.2, 1.6],
+    "length": [0.04, 0.06],
+    "speed": [0.5, 1.1],
+    "bob": [0.05, 0.25],
+    "spin": [0.8, 2.5],
+    "curl": [0.2, 0.6],
+    "colors": [0.95, 0.45, 0.6, 0.98, 0.7, 0.78, 0.95, 0.92, 0.9, 0.9, 0.25, 0.3],
+    "colorShares": [0.4, 0.3, 0.22, 0.08],
+    "clear": [-1.0, -1.2, 1.0, 1.0],
+    "clearTop": 1.5
+  },
+  "streaks": {
+    "_about": "Strokes start at a random point in 'area' (x min, z min, x max, z max) at 'height' above the ground and run 'length' downwind, waving gently; loopShare of them curl once (radius 'loop'; 0 since the user asked for curvy lines only). Each draws itself over drawShare of its 'period', then rests; it drifts 'drift' along the wind while it draws.",
+    "count": 12,
+    "area": [-5.0, 1.5, 5.0, 8.0],
+    "height": [0.25, 0.9],
+    "length": [2.0, 3.5],
+    "loopShare": 0.0,
+    "loop": [0.1, 0.2],
+    "period": [7.0, 12.0],
+    "width": [0.025, 0.035],
+    "drift": [1.0, 2.0],
+    "opacity": 0.45,
+    "tail": 0.45,
+    "drawShare": 0.5
+  },
+  "flare": {
+    "_about": "Elements along the line from the sun (k = 0) through the picture's middle (k = 1) and on (k = 2; below 0 = beyond the sun; kept under 0.9 so the ghosts stay over the meadow and sky, off the piano and keys). size = half its height (share of the screen's height); shape 0 glow, 1 disc, 2 hexagon, 3 ring, 4 streak (stretch = how much wider than high). colour = its light added (linear).",
+    "intensity": 1.8,
+    "edgeFade": 0.35,
+    "k": [0.0, 0.0, 0.0, -0.2, -0.32, -0.45, 0.22, 0.38, 0.47, 0.6, 0.72, 0.8, 0.88],
+    "size": [0.3, 0.05, 0.02, 0.022, 0.03, 0.025, 0.035, 0.09, 0.02, 0.008, 0.05, 0.16, 0.025],
+    "shape": [0, 0, 4, 2, 2, 2, 1, 1, 1, 0, 1, 3, 2],
+    "stretch": [1, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    "colors": [0.22, 0.17, 0.12, 0.9, 0.87, 0.8, 0.35, 0.26, 0.17, 0.05, 0.15, 0.15, 0.06, 0.11, 0.15, 0.12, 0.08, 0.03, 0.09, 0.05, 0.02, 0.054, 0.048, 0.018, 0.03, 0.08, 0.08, 0.24, 0.36, 0.6, 0.075, 0.037, 0.012, 0.012, 0.01, 0.016, 0.03, 0.05, 0.075]
+  }
+}
